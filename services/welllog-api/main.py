@@ -5,8 +5,9 @@ import lasio
 import numpy as np
 from dotenv import load_dotenv
 from groq import Groq
-from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi import FastAPI, File, UploadFile, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import psycopg2
@@ -14,7 +15,7 @@ from psycopg2.extras import RealDictCursor
 
 load_dotenv()
 
-groq_client = Groq(api_key=os.environ["GROQ_API_KEY"])
+groq_client = Groq(api_key=os.environ["GROQ_API_KEY"], timeout=30.0)
 MODEL = "openai/gpt-oss-120b"
 
 app = FastAPI(title="WellLogAI")
@@ -30,6 +31,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 def get_db():
@@ -93,7 +95,7 @@ def parse_las(content: bytes) -> dict:
     for curve in las.curves:
         name = curve.mnemonic.strip()
         data = las[name].tolist()
-        curves[name] = [None if (v is not None and not np.isfinite(v)) else v for v in data]
+        curves[name] = [None if (v is None or not np.isfinite(v)) else round(float(v), 4) for v in data]
 
     depth_key = next((k for k in curves if k.upper() in ("DEPT", "DEPTH", "MD")), None)
     if depth_key is None:
@@ -138,7 +140,7 @@ def ai_chat(prompt: str) -> str:
     return response.choices[0].message.content
 
 
-def save_analysis(filename: str, data: dict, ai_summary: str):
+def save_analysis(filename: str, data: dict, ai_summary: str | None):
     conn = get_db()
     if conn is None:
         return
@@ -169,7 +171,8 @@ def save_analysis(filename: str, data: dict, ai_summary: str):
 
 
 @app.post("/upload")
-async def upload_las(file: UploadFile = File(...)):
+async def upload_las(background: BackgroundTasks, file: UploadFile = File(...)):
+    """Yalnız parse edir (sürətli). AI xülasəsi ayrıca /summary ilə gəlir."""
     if not file.filename or not file.filename.lower().endswith(".las"):
         raise HTTPException(status_code=400, detail="Yalnız .las faylı qəbul edilir")
 
@@ -179,33 +182,27 @@ async def upload_las(file: UploadFile = File(...)):
     except Exception as e:
         raise HTTPException(status_code=422, detail=f"LAS parse xətası: {str(e)}")
 
-    zones_count: dict = {}
-    for z in data["zones"]:
-        zones_count[z] = zones_count.get(z, 0) + 1
+    background.add_task(save_analysis, file.filename, data, None)
 
-    curves = data["curves"]
-    depth_key = data["depth_key"]
-    depths = curves[depth_key]
-    keys = [depth_key] + data["curve_names"][:4]
-    n = len(depths)
-    indices = list(range(0, n, max(1, n // 60)))[:60]
-    header = "  ".join(keys)
-    rows = [
-        "  ".join(
-            f"{curves[k][i]:.1f}" if curves[k][i] is not None else "N/A"
-            for k in keys
-        )
-        for i in indices
-    ]
-    table = header + "\n" + "\n".join(rows)
+    return JSONResponse(content=data)
 
+
+class SummaryRequest(BaseModel):
+    wellInfo: dict = {}
+    zonesCount: dict = {}
+    sampleTable: str = ""
+
+
+@app.post("/summary")
+def summary(req: SummaryRequest):
+    """Sync def — FastAPI bunu threadpool-da işlədir, event loop bloklanmır."""
     prompt = f"""Sən neft-qaz geofiziki loq analiticisən. Aşağıdakı quyu loq datasını analiz et.
 
-Quyu məlumatı: {json.dumps(data['well_info'], ensure_ascii=False)}
-Zona paylanması: {json.dumps(zones_count, ensure_ascii=False)}
+Quyu məlumatı: {json.dumps(req.wellInfo, ensure_ascii=False)}
+Zona paylanması: {json.dumps(req.zonesCount, ensure_ascii=False)}
 
 Loq datası (seçmə nümunə):
-{table}
+{req.sampleTable}
 
 Azərbaycan dilində 5-8 cümlə ilə proaktiv xülasə ver:
 1. Əsas litologiya intervalları (şist, qum, karbonatlı və s.)
@@ -214,17 +211,14 @@ Azərbaycan dilində 5-8 cümlə ilə proaktiv xülasə ver:
 4. Ümumi qiymətləndirmə
 
 Tələbəyə sadə, aydın dillə izah et."""
-
-    ai_summary = ai_chat(prompt)
-    data["ai_summary"] = ai_summary
-
-    save_analysis(file.filename, data, ai_summary)
-
-    return JSONResponse(content=data)
+    try:
+        return {"summary": ai_chat(prompt)}
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"AI xətası: {str(e)}")
 
 
 @app.post("/ask")
-async def ask_question(req: QuestionRequest):
+def ask_question(req: QuestionRequest):
     curves = req.log_data.get("curves", {})
     depth_key = req.log_data.get("depth_key", "DEPT")
     depths = curves.get(depth_key, [])

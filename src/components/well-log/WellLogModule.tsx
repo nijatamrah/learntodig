@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import axios from "axios";
 import WellChart from "./WellChart";
@@ -8,6 +8,7 @@ import AISummary from "./AISummary";
 import WellLogChat from "./WellLogChat";
 import { getWellLogApiBase } from "@/lib/well-log-client";
 import { buildWellLogExplainPayload } from "@/lib/well-log-explain";
+import { parseLasText } from "@/lib/las-parser";
 import type { LogData } from "@/lib/well-log-types";
 import styles from "./well-log.module.css";
 
@@ -442,6 +443,40 @@ export default function WellLogModule() {
   const [aiExplainError, setAiExplainError] = useState<string | null>(null);
   const [showAiExplain, setShowAiExplain] = useState(false);
   const [previewSample, setPreviewSample] = useState<(typeof SAMPLE_FILES)[0] | null>(null);
+  const [summaryStatus, setSummaryStatus] = useState<"idle" | "loading" | "error">("idle");
+  const summaryReq = useRef(0);
+
+  // Render (free tier) yatır — səhifə açılan kimi backend-i oyat
+  useEffect(() => {
+    fetch(`${apiBase}/health`, { cache: "no-store" }).catch(() => {});
+  }, [apiBase]);
+
+  // AI xülasəsini arxa planda yüklə (qrafik bundan asılı deyil)
+  const loadSummary = useCallback(
+    async (data: LogData) => {
+      const id = ++summaryReq.current;
+      setSummaryStatus("loading");
+      const p = buildWellLogExplainPayload(data, null);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const res = await axios.post<{ summary: string }>(
+            `${apiBase}/summary`,
+            { wellInfo: p.wellInfo, zonesCount: p.zonesCount, sampleTable: p.sampleTable },
+            { timeout: 45000 },
+          );
+          if (id !== summaryReq.current) return;
+          setLogData((prev) => (prev ? { ...prev, ai_summary: res.data.summary } : prev));
+          setSummaryStatus("idle");
+          return;
+        } catch {
+          if (id !== summaryReq.current) return;
+          if (attempt < 2) await new Promise((r) => setTimeout(r, 4000));
+        }
+      }
+      if (id === summaryReq.current) setSummaryStatus("error");
+    },
+    [apiBase],
+  );
 
   const doUpload = useCallback(
     async (file: File | undefined) => {
@@ -453,24 +488,42 @@ export default function WellLogModule() {
       setExplanation(null);
       setAiExplainError(null);
       setShowAiExplain(false);
-      const form = new FormData();
-      form.append("file", file);
+      summaryReq.current++;
+      setSummaryStatus("idle");
+      let data: LogData | null = null;
+
+      // 1) Brauzerdə parse et — dərhal, serverdən asılı deyil
       try {
-        const res = await axios.post<LogData>(`${apiBase}/upload`, form);
-        setLogData(res.data);
-      } catch (err) {
-        if (axios.isAxiosError(err)) {
-          const detail = err.response?.data?.detail;
-          setError(typeof detail === "string" ? detail : "Fayl yüklənərkən xəta baş verdi");
-        } else {
-          setError("Fayl yüklənərkən xəta baş verdi");
+        data = parseLasText(await file.text());
+      } catch {
+        data = null;
+      }
+
+      // 2) Fallback: serverdə parse (məs. WRAP=YES fayllar)
+      if (!data) {
+        try {
+          const form = new FormData();
+          form.append("file", file);
+          const res = await axios.post<LogData>(`${apiBase}/upload`, form, { timeout: 60000 });
+          data = res.data;
+        } catch (err) {
+          if (axios.isAxiosError(err)) {
+            const detail = err.response?.data?.detail;
+            setError(typeof detail === "string" ? detail : "Fayl yüklənərkən xəta baş verdi");
+          } else {
+            setError("Fayl yüklənərkən xəta baş verdi");
+          }
         }
-      } finally {
-        setLoading(false);
-        setConvertingId(null);
+      }
+
+      setLoading(false);
+      setConvertingId(null);
+      if (data) {
+        setLogData(data);
+        void loadSummary(data);
       }
     },
-    [apiBase],
+    [apiBase, loadSummary],
   );
 
   // Sample faylı fetch edib upload et
@@ -642,7 +695,11 @@ export default function WellLogModule() {
                 />
               </div>
               <div className={styles.sidePanel}>
-                <AISummary summary={logData.ai_summary} />
+                <AISummary
+                  summary={logData.ai_summary}
+                  status={summaryStatus}
+                  onRetry={() => void loadSummary(logData)}
+                />
                 <button
                   type="button"
                   className={styles.btn}

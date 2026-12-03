@@ -2,9 +2,11 @@
 
 interface AISummaryProps {
   summary?: string;
+  status?: "idle" | "loading" | "error";
+  onRetry?: () => void;
 }
 
-export default function AISummary({ summary }: AISummaryProps) {
+export default function AISummary({ summary, status = "idle", onRetry }: AISummaryProps) {
   return (
     <div
       style={{
@@ -25,9 +27,26 @@ export default function AISummary({ summary }: AISummaryProps) {
       >
         🤖 AI PROAKTİV ANALİZ
       </div>
-      <p style={{ fontSize: "0.85rem", color: "#cbd5e1", lineHeight: 1.65 }}>
-        {summary || "Analiz edilir..."}
-      </p>
+      {summary ? (
+        <p style={{ fontSize: "0.85rem", color: "#cbd5e1", lineHeight: 1.65 }}>{summary}</p>
+      ) : status === "error" ? (
+        <p style={{ fontSize: "0.85rem", color: "#94a3b8", lineHeight: 1.65 }}>
+          AI xülasəsi hələ hazır deyil.{" "}
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              style={{ color: "#f0b429", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}
+            >
+              Yenidən cəhd et
+            </button>
+          )}
+        </p>
+      ) : (
+        <p style={{ fontSize: "0.85rem", color: "#94a3b8", lineHeight: 1.65 }}>
+          Analiz hazırlanır… (qrafik artıq hazırdır, aşağıda istifadə edə bilərsən)
+        </p>
+      )}
     </div>
   );
 }

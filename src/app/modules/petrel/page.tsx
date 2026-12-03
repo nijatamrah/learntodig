@@ -128,7 +128,10 @@ export default function PetrelPage() {
           <span style={{ fontWeight: 700, color: '#60a5fa', fontSize: 18 }}>PetrelSim</span>
           <span style={{ color: '#718096', fontSize: 14 }}>Rezervuar modelləməsi · AI ilə gücləndirilmiş</span>
         </div>
-        <Link href="/" style={{ color: '#a0aec0', textDecoration: 'none', fontSize: 14 }}>← LearntoDig</Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <Link href="/modules/petrel/studio" style={{ color: '#0f1117', background: '#60a5fa', padding: '6px 12px', borderRadius: 6, textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>Petrel Studio (beta)</Link>
+          <Link href="/" style={{ color: '#a0aec0', textDecoration: 'none', fontSize: 14 }}>← LearntoDig</Link>
+        </div>
       </div>
 
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '32px 16px' }}>
