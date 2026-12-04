@@ -20,8 +20,8 @@ const SAMPLE_FILES = [
     field: "Abşeron",
     company: "SOCAR",
     zone: "Neft",
-    zoneColor: "#ca8a04",
-    zoneBg: "rgba(202,138,4,0.12)",
+    zoneColor: "#FBBF24",
+    zoneBg: "rgba(251,191,36,0.12)",
     depth: "10180–10240 ft",
     desc: "Yüksək rezistivlik (2000+ ohm), aşağı GR — klassik neft zonası",
     path: "/las-samples/absheron-oil.las",
@@ -34,8 +34,8 @@ const SAMPLE_FILES = [
     field: "Şah Dəniz",
     company: "BP-SOCAR",
     zone: "Qaz",
-    zoneColor: "#ef4444",
-    zoneBg: "rgba(239,68,68,0.12)",
+    zoneColor: "#F87171",
+    zoneBg: "rgba(248,113,113,0.12)",
     depth: "8500–8560 ft",
     desc: "Çox yüksək rezistivlik (23000+ ohm), neytron-sıxlıq krossover — qaz effekti",
     path: "/las-samples/shahdeniz-gas.las",
@@ -48,8 +48,8 @@ const SAMPLE_FILES = [
     field: "Günəşli",
     company: "SOCAR",
     zone: "Su",
-    zoneColor: "#2563eb",
-    zoneBg: "rgba(37,99,235,0.12)",
+    zoneColor: "#38BDF8",
+    zoneBg: "rgba(56,189,248,0.12)",
     depth: "6200–6260 ft",
     desc: "Aşağı rezistivlik (12–30 ohm), yüksək NPHI — duzlu su zonası",
     path: "/las-samples/guneshli-water.las",
@@ -177,7 +177,7 @@ function LasPreviewModal({
     >
       <div
         style={{
-          background: "#141824", border: "1px solid #2d3148",
+          background: "#0A1121", border: "1px solid rgba(255,255,255,0.09)",
           borderRadius: 16, width: "100%", maxWidth: 720,
           maxHeight: "85vh", display: "flex", flexDirection: "column",
           overflow: "hidden",
@@ -186,22 +186,22 @@ function LasPreviewModal({
       >
         {/* Modal header */}
         <div style={{
-          padding: "16px 20px", borderBottom: "1px solid #2d3148",
+          padding: "16px 20px", borderBottom: "1px solid rgba(255,255,255,0.09)",
           display: "flex", alignItems: "center", justifyContent: "space-between",
         }}>
           <div>
-            <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "#f0b429" }}>
+            <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "#F59E0B" }}>
               📄 {sample.name} — LAS Fayl Strukturu
             </div>
-            <div style={{ fontSize: "0.78rem", color: "#64748b", marginTop: 2 }}>
+            <div style={{ fontSize: "0.78rem", color: "#6B82A0", marginTop: 2 }}>
               {sample.path}
             </div>
           </div>
           <button
             onClick={onClose}
             style={{
-              background: "transparent", border: "1px solid #2d3148",
-              borderRadius: 8, padding: "6px 12px", color: "#94a3b8",
+              background: "transparent", border: "1px solid rgba(255,255,255,0.09)",
+              borderRadius: 8, padding: "6px 12px", color: "#8DA2BF",
               cursor: "pointer", fontSize: "0.82rem",
             }}
           >
@@ -212,7 +212,7 @@ function LasPreviewModal({
         {/* Modal body */}
         <div style={{ flex: 1, overflow: "auto", padding: "16px 20px" }}>
           {loading && (
-            <div style={{ color: "#64748b", textAlign: "center", padding: 32 }}>
+            <div style={{ color: "#6B82A0", textAlign: "center", padding: 32 }}>
               Yüklənir...
             </div>
           )}
@@ -228,23 +228,23 @@ function LasPreviewModal({
                 <div key={sec.name}>
                   <div style={{
                     fontSize: "0.72rem", fontWeight: 700,
-                    color: "#f0b429", letterSpacing: "0.08em",
+                    color: "#F59E0B", letterSpacing: "0.08em",
                     textTransform: "uppercase", marginBottom: 6,
                   }}>
                     {sec.name}
                   </div>
                   <div style={{
-                    background: "#0f1117", borderRadius: 8,
+                    background: "#080C18", borderRadius: 8,
                     padding: "10px 14px", fontFamily: "ui-monospace, monospace",
-                    fontSize: "0.78rem", color: "#94a3b8", lineHeight: 1.7,
+                    fontSize: "0.78rem", color: "#8DA2BF", lineHeight: 1.7,
                   }}>
                     {sec.fields.map((f, i) => (
                       <div key={i} style={{ display: "flex", gap: 12 }}>
-                        <span style={{ color: "#4f5b99", minWidth: 160 }}>
+                        <span style={{ color: "#F59E0B", minWidth: 160 }}>
                           {f.key}
                           {f.unit ? `.${f.unit}` : ""}
                         </span>
-                        <span style={{ color: "#cbd5e1" }}>
+                        <span style={{ color: "#B7C5DD" }}>
                           {f.desc || f.value}
                         </span>
                       </div>
@@ -263,19 +263,19 @@ function LasPreviewModal({
                   ~A — Məlumat (ilk 8 sətir)
                 </div>
                 <div style={{
-                  background: "#0f1117", borderRadius: 8, padding: "10px 14px",
+                  background: "#080C18", borderRadius: 8, padding: "10px 14px",
                   fontFamily: "ui-monospace, monospace", fontSize: "0.75rem",
-                  color: "#94a3b8", lineHeight: 1.8, overflowX: "auto",
+                  color: "#8DA2BF", lineHeight: 1.8, overflowX: "auto",
                 }}>
-                  <div style={{ color: "#4f5b99", marginBottom: 4 }}>
+                  <div style={{ color: "#F59E0B", marginBottom: 4 }}>
                     DEPT{"        "}GR{"          "}RESD{"        "}NPHI{"        "}RHOB{"        "}DT
                   </div>
                   {preview.dataLines.map((line, i) => (
-                    <div key={i} style={{ color: i % 2 === 0 ? "#cbd5e1" : "#94a3b8" }}>
+                    <div key={i} style={{ color: i % 2 === 0 ? "#B7C5DD" : "#8DA2BF" }}>
                       {line}
                     </div>
                   ))}
-                  <div style={{ color: "#4f5b99", marginTop: 4 }}>
+                  <div style={{ color: "#F59E0B", marginTop: 4 }}>
                     ... ({sample.depth} aralığında davam edir)
                   </div>
                 </div>
@@ -283,9 +283,9 @@ function LasPreviewModal({
 
               {/* Highlight */}
               <div style={{
-                background: "rgba(240,180,41,0.08)", border: "1px solid rgba(240,180,41,0.2)",
+                background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)",
                 borderRadius: 10, padding: "12px 16px",
-                fontSize: "0.82rem", color: "#f0b429", lineHeight: 1.6,
+                fontSize: "0.82rem", color: "#F59E0B", lineHeight: 1.6,
               }}>
                 💡 <strong>Əsas işarə:</strong> {sample.highlight}
               </div>
@@ -295,19 +295,19 @@ function LasPreviewModal({
 
         {/* Modal footer */}
         <div style={{
-          padding: "14px 20px", borderTop: "1px solid #2d3148",
+          padding: "14px 20px", borderTop: "1px solid rgba(255,255,255,0.09)",
           display: "flex", gap: 10, justifyContent: "flex-end",
         }}>
           <button onClick={onClose} style={{
-            background: "transparent", border: "1px solid #2d3148",
-            borderRadius: 8, padding: "8px 18px", color: "#94a3b8",
+            background: "transparent", border: "1px solid rgba(255,255,255,0.09)",
+            borderRadius: 8, padding: "8px 18px", color: "#8DA2BF",
             cursor: "pointer", fontSize: "0.85rem",
           }}>
             Bağla
           </button>
           <button onClick={onConvert} style={{
-            background: "#4f5b99", border: "none", borderRadius: 8,
-            padding: "8px 20px", color: "#fff", cursor: "pointer",
+            background: "#F59E0B", border: "none", borderRadius: 8,
+            padding: "8px 20px", color: "#080C18", cursor: "pointer",
             fontSize: "0.85rem", fontWeight: 600,
           }}>
             ⚡ Loqa Çevir
@@ -337,8 +337,8 @@ function SampleCard({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        background: hovered ? "rgba(255,255,255,0.04)" : "#1a1d2e",
-        border: `1px solid ${hovered ? sample.zoneColor + "60" : "#2d3148"}`,
+        background: hovered ? "rgba(255,255,255,0.04)" : "#0D1525",
+        border: `1px solid ${hovered ? sample.zoneColor + "60" : "rgba(255,255,255,0.09)"}`,
         borderRadius: 14, padding: "18px 20px",
         transition: "all 0.18s", cursor: "default",
         position: "relative", overflow: "hidden",
@@ -360,14 +360,14 @@ function SampleCard({
         }}>
           {sample.zone}
         </span>
-        <span style={{ fontSize: "0.72rem", color: "#64748b" }}>{sample.depth}</span>
+        <span style={{ fontSize: "0.72rem", color: "#6B82A0" }}>{sample.depth}</span>
       </div>
 
       {/* Well name */}
-      <div style={{ fontSize: "1rem", fontWeight: 700, color: "#e2e8f0", marginBottom: 2 }}>
+      <div style={{ fontSize: "1rem", fontWeight: 700, color: "#F0F4FF", marginBottom: 2 }}>
         {sample.name}
       </div>
-      <div style={{ fontSize: "0.78rem", color: "#64748b", marginBottom: 10 }}>
+      <div style={{ fontSize: "0.78rem", color: "#6B82A0", marginBottom: 10 }}>
         {sample.field} · {sample.company}
       </div>
 
@@ -376,15 +376,15 @@ function SampleCard({
         {sample.curves.map((c) => (
           <span key={c} style={{
             fontSize: "0.68rem", fontWeight: 600, padding: "2px 8px",
-            borderRadius: 4, background: "rgba(79,91,153,0.2)",
-            color: "#a5b4fc", border: "1px solid rgba(79,91,153,0.3)",
+            borderRadius: 4, background: "rgba(245,158,11,0.2)",
+            color: "#F59E0B", border: "1px solid rgba(245,158,11,0.3)",
           }}>{c}</span>
         ))}
       </div>
 
       {/* Description */}
       <div style={{
-        fontSize: "0.78rem", color: "#94a3b8", lineHeight: 1.55, marginBottom: 16,
+        fontSize: "0.78rem", color: "#8DA2BF", lineHeight: 1.55, marginBottom: 16,
       }}>
         {sample.desc}
       </div>
@@ -395,18 +395,18 @@ function SampleCard({
           onClick={onPreview}
           style={{
             flex: 1, background: "transparent",
-            border: "1px solid #2d3148", borderRadius: 8,
-            padding: "8px 12px", color: "#94a3b8", cursor: "pointer",
+            border: "1px solid rgba(255,255,255,0.09)", borderRadius: 8,
+            padding: "8px 12px", color: "#8DA2BF", cursor: "pointer",
             fontSize: "0.8rem", fontWeight: 500,
             transition: "all 0.15s",
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.borderColor = "#4f5b99";
-            e.currentTarget.style.color = "#a5b4fc";
+            e.currentTarget.style.borderColor = "#F59E0B";
+            e.currentTarget.style.color = "#F59E0B";
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.borderColor = "#2d3148";
-            e.currentTarget.style.color = "#94a3b8";
+            e.currentTarget.style.borderColor = "rgba(255,255,255,0.09)";
+            e.currentTarget.style.color = "#8DA2BF";
           }}
         >
           🔍 İçinə bax
@@ -415,9 +415,9 @@ function SampleCard({
           onClick={onConvert}
           disabled={converting}
           style={{
-            flex: 1, background: converting ? "#2d3148" : "#4f5b99",
+            flex: 1, background: converting ? "rgba(255,255,255,0.09)" : "#F59E0B",
             border: "none", borderRadius: 8,
-            padding: "8px 12px", color: "#fff", cursor: converting ? "not-allowed" : "pointer",
+            padding: "8px 12px", color: "#080C18", cursor: converting ? "not-allowed" : "pointer",
             fontSize: "0.8rem", fontWeight: 600,
             transition: "background 0.15s",
             opacity: converting ? 0.7 : 1,
@@ -577,18 +577,12 @@ export default function WellLogModule() {
 
   return (
     <div className={styles.wellLog}>
-      <header className={styles.header}>
-        <div className={styles.headerLeft}>
-          <span className={styles.logo}>⛽ WellLogAI</span>
-          <span className={styles.tagline}>LAS loq analizi · AI ilə gücləndirilmiş</span>
-        </div>
-        <Link href="/" className={styles.backLink}>← LearntoDig</Link>
-      </header>
-
-      <div className={styles.intro}>
-        <h2 className={styles.introTitle}>Loq analizi laboratoriyası</h2>
-        <p className={styles.introText}>
-          LAS faylını yüklə, quyu loqlarını vizuallaşdır və AI-dan intervallar haqqında sual ver.
+      <div className={styles.hero}>
+        <Link href="/modules" className={styles.backLink}>← Modullar</Link>
+        <p className={styles.eyebrow}>{"// TECHLOG · INTERACTIVE PETROPHYSICS"}</p>
+        <h1 className={styles.title}>📋 Loq analizi laboratoriyası</h1>
+        <p className={styles.subtitle}>
+          LAS faylını yüklə, quyu loqlarını çox-trek görünüşdə araşdır (zoom, hərəkət, kəsişmə) və AI-dan intervallar haqqında sual ver.
         </p>
       </div>
 
@@ -603,11 +597,11 @@ export default function WellLogModule() {
               }}>
                 <span style={{
                   fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.1em",
-                  textTransform: "uppercase", color: "#64748b",
+                  textTransform: "uppercase", color: "#6B82A0",
                 }}>
                   Nümunə LAS Faylları
                 </span>
-                <div style={{ flex: 1, height: 1, background: "#2d3148" }} />
+                <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.09)" }} />
               </div>
 
               <div style={{
@@ -634,11 +628,11 @@ export default function WellLogModule() {
               }}>
                 <span style={{
                   fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.1em",
-                  textTransform: "uppercase", color: "#64748b",
+                  textTransform: "uppercase", color: "#6B82A0",
                 }}>
                   Öz Faylını Yüklə
                 </span>
-                <div style={{ flex: 1, height: 1, background: "#2d3148" }} />
+                <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.09)" }} />
               </div>
 
               <div
@@ -648,7 +642,7 @@ export default function WellLogModule() {
                 style={{ padding: "32px 48px" }}
               >
                 <div className={styles.uploadIcon}>📂</div>
-                <p style={{ color: "#94a3b8", fontSize: "0.9rem" }}>
+                <p style={{ color: "#8DA2BF", fontSize: "0.9rem" }}>
                   LAS faylını buraya sürüşdür və ya seç
                 </p>
                 <label className={styles.btn}>
@@ -675,7 +669,7 @@ export default function WellLogModule() {
                 <button
                   className={`${styles.btn} ${styles.btnSmall}`}
                   onClick={() => setLogData(null)}
-                  style={{ background: "transparent", border: "1px solid #2d3148", color: "#94a3b8" }}
+                  style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.09)", color: "#8DA2BF" }}
                 >
                   ← Geri
                 </button>
@@ -689,6 +683,7 @@ export default function WellLogModule() {
             <div className={styles.contentGrid}>
               <div className={styles.chartPanel}>
                 <WellChart
+                  key={`${logData.well_info?.well ?? ""}|${logData.zones.length}|${logData.curve_names.join(",")}`}
                   logData={logData}
                   onDepthSelect={setSelectedDepth}
                   selectedDepth={selectedDepth}

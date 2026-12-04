@@ -10,40 +10,42 @@ export default function AISummary({ summary, status = "idle", onRetry }: AISumma
   return (
     <div
       style={{
-        background: "#1a1d2e",
-        borderRadius: 10,
+        background: "#0D1525",
+        border: "1px solid rgba(255,255,255,0.08)",
+        borderLeft: "3px solid #F59E0B",
+        borderRadius: 14,
         padding: 16,
-        borderLeft: "3px solid #f0b429",
       }}
     >
       <div
         style={{
           fontSize: "0.78rem",
-          color: "#f0b429",
+          color: "#F59E0B",
           fontWeight: 700,
           marginBottom: 8,
-          letterSpacing: 1,
+          letterSpacing: "0.14em",
+          fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
         }}
       >
         🤖 AI PROAKTİV ANALİZ
       </div>
       {summary ? (
-        <p style={{ fontSize: "0.85rem", color: "#cbd5e1", lineHeight: 1.65 }}>{summary}</p>
+        <p style={{ fontSize: "0.85rem", color: "#B7C5DD", lineHeight: 1.65 }}>{summary}</p>
       ) : status === "error" ? (
-        <p style={{ fontSize: "0.85rem", color: "#94a3b8", lineHeight: 1.65 }}>
+        <p style={{ fontSize: "0.85rem", color: "#8DA2BF", lineHeight: 1.65 }}>
           AI xülasəsi hələ hazır deyil.{" "}
           {onRetry && (
             <button
               type="button"
               onClick={onRetry}
-              style={{ color: "#f0b429", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}
+              style={{ color: "#F59E0B", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}
             >
               Yenidən cəhd et
             </button>
           )}
         </p>
       ) : (
-        <p style={{ fontSize: "0.85rem", color: "#94a3b8", lineHeight: 1.65 }}>
+        <p style={{ fontSize: "0.85rem", color: "#8DA2BF", lineHeight: 1.65 }}>
           Analiz hazırlanır… (qrafik artıq hazırdır, aşağıda istifadə edə bilərsən)
         </p>
       )}

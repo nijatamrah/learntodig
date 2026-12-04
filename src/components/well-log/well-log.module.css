@@ -1,119 +1,108 @@
+/* Well Log — Drilling modulu ilə eyni dizayn sistemi
+   bg #080C18 · panel #0D1525 · mətn #F0F4FF · söndürülmüş #6B82A0 · aksent #F59E0B */
+
 .wellLog {
+  --wl-bg: #080c18;
+  --wl-panel: #0d1525;
+  --wl-panel2: #101a2e;
+  --wl-line: rgba(255, 255, 255, 0.08);
+  --wl-text: #f0f4ff;
+  --wl-text2: #b7c5dd;
+  --wl-muted: #6b82a0;
+  --wl-accent: #f59e0b;
+
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: #0f1117;
-  color: #e2e8f0;
-  font-family: system-ui, sans-serif;
+  background: var(--wl-bg);
+  color: var(--wl-text);
+  font-family: "Space Grotesk", Inter, system-ui, sans-serif;
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 24px;
-  background: #1a1d2e;
-  border-bottom: 1px solid #2d3148;
-}
-
-.headerLeft {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.logo {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #f0b429;
-}
-
-.tagline {
-  font-size: 0.8rem;
-  color: #6b7280;
+/* ── Hero ─────────────────────────────────────────────────────────────── */
+.hero {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 40px 24px 8px;
 }
 
 .backLink {
-  font-size: 0.85rem;
-  color: #94a3b8;
+  font-size: 12px;
+  color: var(--wl-muted);
   text-decoration: none;
+  transition: color 0.15s;
 }
 
 .backLink:hover {
-  color: #e2e8f0;
+  color: #00d4ff;
 }
 
-.intro {
-  padding: 16px 24px 0;
-  max-width: 1400px;
-  margin: 0 auto;
-  width: 100%;
-}
-
-.introTitle {
-  font-size: 1.1rem;
+.eyebrow {
+  margin: 18px 0 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
   font-weight: 600;
-  color: #f0b429;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--wl-accent);
 }
 
-.introText {
-  margin-top: 6px;
-  font-size: 0.9rem;
-  color: #94a3b8;
-  line-height: 1.5;
+.title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  max-width: 640px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--wl-muted);
 }
 
 .main {
-  flex: 1;
-  display: flex;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px 24px 56px;
+}
+
+/* ── Düymələr ─────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-}
-
-.uploadZone {
-  border: 2px dashed #2d3148;
-  border-radius: 16px;
-  padding: 60px 80px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  transition: border-color 0.2s;
-}
-
-.uploadZone:hover {
-  border-color: #4f5b99;
-}
-
-.uploadIcon {
-  font-size: 3rem;
-}
-
-.btn {
-  background: #4f5b99;
-  color: #fff;
+  background: var(--wl-accent);
+  color: var(--wl-bg);
   border: none;
-  padding: 10px 24px;
-  border-radius: 8px;
+  padding: 10px 22px;
+  border-radius: 10px;
   cursor: pointer;
-  font-size: 0.9rem;
-  transition: background 0.2s;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition: filter 0.15s, transform 0.15s;
 }
 
 .btn:hover {
-  background: #6370b8;
+  filter: brightness(1.1);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .btnSmall {
-  padding: 6px 16px;
+  padding: 7px 16px;
   font-size: 0.8rem;
 }
 
 .status {
-  color: #f0b429;
+  color: var(--wl-accent);
   font-size: 0.85rem;
 }
 
@@ -122,56 +111,143 @@
   font-size: 0.85rem;
 }
 
-.workspace {
-  width: 100%;
-  max-width: 1400px;
+/* ── Yükləmə zonası ───────────────────────────────────────────────────── */
+.uploadZone {
+  border: 1.5px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: var(--wl-panel);
+  padding: 48px 56px;
+  text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  gap: 14px;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.uploadZone:hover {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: var(--wl-panel2);
+}
+
+.uploadIcon {
+  font-size: 2.6rem;
+}
+
+/* ── Workspace ────────────────────────────────────────────────────────── */
+.workspace {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .topBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #1a1d2e;
-  border-radius: 10px;
-  padding: 10px 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--wl-panel);
+  border: 1px solid var(--wl-line);
+  border-radius: 14px;
+  padding: 12px 18px;
 }
 
 .wellInfo {
   font-size: 0.9rem;
-  color: #cbd5e1;
+  color: var(--wl-text2);
 }
 
 .wellInfo strong {
-  color: #f0b429;
+  color: var(--wl-accent);
+  font-size: 1rem;
 }
 
 .contentGrid {
   display: grid;
-  grid-template-columns: 1fr 380px;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 14px;
   align-items: start;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1100px) {
   .contentGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .chartPanel {
-  background: #1a1d2e;
-  border-radius: 10px;
+  background: var(--wl-panel);
+  border: 1px solid var(--wl-line);
+  border-radius: 16px;
   padding: 16px;
-  min-height: 600px;
+  min-width: 0;
 }
 
 .sidePanel {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  position: sticky;
+  top: 16px;
+}
+
+@media (max-width: 1100px) {
+  .sidePanel {
+    position: static;
+  }
+}
+
+/* ── Qrafik ───────────────────────────────────────────────────────────── */
+.chartWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chartToolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.toolbarRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.logToggles {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.logToggle {
+  --tone: #8da2bf;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: var(--wl-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.logToggle:hover {
+  border-color: var(--tone);
+}
+
+.logToggleActive {
+  border-color: var(--tone);
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
 }
 
 .legend {
@@ -184,63 +260,105 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.78rem;
-  color: #94a3b8;
+  font-size: 0.76rem;
+  color: #8da2bf;
 }
 
 .legendDot {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   border-radius: 3px;
+  display: inline-block;
 }
 
-.chartWrap {
+.zoomBtns {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  align-items: center;
+  gap: 6px;
 }
 
-.chartToolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.rangeLabel {
+  margin-right: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  color: var(--wl-muted);
+}
+
+.zoomBtn {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--wl-line);
+  background: var(--wl-panel2);
+  color: var(--wl-text);
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.zoomBtn:hover {
+  border-color: var(--wl-accent);
+  color: var(--wl-accent);
+}
+
+.zoomBtnWide {
+  font-size: 0.76rem;
+  font-weight: 600;
 }
 
 .canvasWrap {
   position: relative;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
-  border: 1px solid #2d3148;
+  border: 1px solid var(--wl-line);
+  background: var(--wl-bg);
 }
 
 .chartCanvas {
   display: block;
   width: 100%;
-  height: auto;
   cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.chartCanvasGrab {
+  cursor: grabbing;
+}
+
+.chartHint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--wl-muted);
 }
 
 .chartTooltip {
   position: absolute;
   z-index: 10;
-  min-width: 140px;
-  background: rgba(15, 17, 23, 0.95);
-  border: 1px solid #2d3148;
-  border-radius: 8px;
+  min-width: 150px;
+  background: rgba(8, 12, 24, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
   padding: 10px 12px;
   font-size: 0.78rem;
   pointer-events: none;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
 }
 
 .chartTooltipDepth {
-  color: #f0b429;
+  color: var(--wl-accent);
   font-weight: 700;
-  font-family: ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .chartTooltipZone {
-  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8da2bf;
   margin: 4px 0 6px;
   text-transform: capitalize;
 }
@@ -248,57 +366,35 @@
 .chartTooltipRow {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  color: #cbd5e1;
+  gap: 14px;
+  color: var(--wl-text2);
   margin-top: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.74rem;
 }
 
 .chartTooltipHint {
-  color: #64748b;
+  color: var(--wl-muted);
   margin-top: 8px;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
 }
 
-.logToggles {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.logToggle {
-  padding: 4px 12px;
-  border-radius: 20px;
-  border: 2px solid transparent;
-  font-size: 0.78rem;
-  cursor: pointer;
-  opacity: 0.45;
-  transition: opacity 0.2s;
-  background: transparent;
-  color: #e2e8f0;
-}
-
-.logToggleActive {
-  opacity: 1;
-}
-
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
+/* ── AI blokları ──────────────────────────────────────────────────────── */
 .aiExplainSection {
-  background: #1a1d2e;
-  border-radius: 10px;
-  padding: 16px;
-  border-left: 3px solid #4f5b99;
+  background: var(--wl-panel);
+  border: 1px solid var(--wl-line);
+  border-left: 3px solid var(--wl-accent);
+  border-radius: 14px;
+  padding: 16px 18px;
 }
 
 .aiExplainTitle {
-  font-size: 0.78rem;
-  color: #f0b429;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  color: var(--wl-accent);
   font-weight: 700;
   margin-bottom: 8px;
-  letter-spacing: 1px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
@@ -308,13 +404,13 @@
   gap: 10px;
   margin-top: 12px;
   font-size: 0.85rem;
-  color: #94a3b8;
+  color: #8da2bf;
 }
 
 .aiExplainSpinner {
   width: 18px;
   height: 18px;
-  border: 2px solid #4f5b99;
+  border: 2px solid var(--wl-accent);
   border-top-color: transparent;
   border-radius: 50%;
   animation: wellLogSpin 0.8s linear infinite;
@@ -322,8 +418,8 @@
 
 .aiExplainText {
   margin-top: 12px;
-  font-size: 0.85rem;
-  color: #cbd5e1;
+  font-size: 0.88rem;
+  color: var(--wl-text2);
   line-height: 1.65;
   white-space: pre-wrap;
 }
@@ -340,29 +436,29 @@
   }
 }
 
+/* ── Chat ─────────────────────────────────────────────────────────────── */
 .chatSection {
-  background: #1a1d2e;
-  border-radius: 10px;
-  border: 1px solid #2d3148;
+  background: var(--wl-panel);
+  border: 1px solid var(--wl-line);
+  border-radius: 16px;
   padding: 18px 20px;
-  margin-top: 4px;
 }
 
 .chatTitle {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #f0b429;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--wl-text);
   margin: 0;
 }
 
 .chatHint {
   margin: 4px 0 14px;
-  font-size: 0.78rem;
-  color: #64748b;
+  font-size: 0.76rem;
+  color: var(--wl-muted);
 }
 
 .chatMessages {
-  max-height: 320px;
+  max-height: 340px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -372,24 +468,25 @@
 
 .chatBubble {
   max-width: 85%;
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 10px 14px;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   line-height: 1.55;
   white-space: pre-wrap;
 }
 
 .chatBubbleUser {
   align-self: flex-end;
-  background: #4f5b99;
-  color: #f8fafc;
+  background: var(--wl-accent);
+  color: var(--wl-bg);
+  font-weight: 500;
 }
 
 .chatBubbleAi {
   align-self: flex-start;
-  background: #252a3d;
-  color: #e2e8f0;
-  border: 1px solid #2d3148;
+  background: var(--wl-panel2);
+  color: var(--wl-text);
+  border: 1px solid var(--wl-line);
 }
 
 .chatLoading {
@@ -398,31 +495,47 @@
   gap: 10px;
   align-self: flex-start;
   font-size: 0.82rem;
-  color: #94a3b8;
+  color: #8da2bf;
 }
 
 .chatInputRow {
   display: flex;
   gap: 10px;
-  border-top: 1px solid #2d3148;
+  border-top: 1px solid var(--wl-line);
   padding-top: 14px;
 }
 
 .chatInput {
   flex: 1;
-  background: #0f1117;
-  border: 1px solid #2d3148;
-  border-radius: 8px;
+  background: var(--wl-bg);
+  border: 1px solid var(--wl-line);
+  border-radius: 10px;
   padding: 10px 14px;
-  color: #e2e8f0;
-  font-size: 0.85rem;
+  color: var(--wl-text);
+  font-family: inherit;
+  font-size: 0.86rem;
   outline: none;
 }
 
 .chatInput:focus {
-  border-color: #4f5b99;
+  border-color: var(--wl-accent);
 }
 
 .chatInput:disabled {
   opacity: 0.6;
+}
+
+@media (max-width: 640px) {
+  .hero {
+    padding: 28px 16px 4px;
+  }
+  .main {
+    padding: 16px 16px 40px;
+  }
+  .title {
+    font-size: 1.55rem;
+  }
+  .uploadZone {
+    padding: 32px 20px;
+  }
 }
