@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import axios from "axios";
 import WellChart from "./WellChart";
@@ -9,6 +9,11 @@ import WellLogChat from "./WellLogChat";
 import { getWellLogApiBase } from "@/lib/well-log-client";
 import { buildWellLogExplainPayload } from "@/lib/well-log-explain";
 import { parseLasText } from "@/lib/las-parser";
+import { applyPetro, paramsFromLog, DEFAULT_PARAMS } from "@/lib/petrophysics";
+import type { PetroParams } from "@/lib/petrophysics";
+import PetroParamsPanel from "./PetroParamsPanel";
+import PetroSummary from "./PetroSummary";
+import Crossplots from "./Crossplots";
 import type { LogData } from "@/lib/well-log-types";
 import styles from "./well-log.module.css";
 
@@ -23,10 +28,10 @@ const SAMPLE_FILES = [
     zoneColor: "#FBBF24",
     zoneBg: "rgba(251,191,36,0.12)",
     depth: "10180–10240 ft",
-    desc: "Yüksək rezistivlik (2000+ ohm), aşağı GR — klassik neft zonası",
+    desc: "İki neft intervalı (10188–10203 və 10208–10216 ft), altda su (OWC ≈ 10216 ft) və nazik sıx zolaq",
     path: "/las-samples/absheron-oil.las",
     curves: ["GR", "RESD", "NPHI", "RHOB", "DT"],
-    highlight: "RESD 2200 ohmm-ə çatır → güclü neft işarəsi",
+    highlight: "OWC-dən aşağıda rezistivlik düşür, Sw ≈ 0.3 → 1.0",
   },
   {
     id: "shahdeniz-gas",
@@ -37,10 +42,10 @@ const SAMPLE_FILES = [
     zoneColor: "#F87171",
     zoneBg: "rgba(248,113,113,0.12)",
     depth: "8500–8560 ft",
-    desc: "Çox yüksək rezistivlik (23000+ ohm), neytron-sıxlıq krossover — qaz effekti",
+    desc: "Neytron–sıxlıq krossoveri (qaz effekti): 8507–8521 və 8527–8536 ft, GWC ≈ 8536 ft",
     path: "/las-samples/shahdeniz-gas.las",
     curves: ["GR", "RESD", "NPHI", "RHOB", "DT"],
-    highlight: "RESD 23000 ohmm — Cənubi Xəzərin ən güclü qaz intervalı",
+    highlight: "Sarı krossover sahəsi = qaz; GWC-dən aşağıda əyrilər birləşir",
   },
   {
     id: "guneshli-water",
@@ -51,10 +56,10 @@ const SAMPLE_FILES = [
     zoneColor: "#38BDF8",
     zoneBg: "rgba(56,189,248,0.12)",
     depth: "6200–6260 ft",
-    desc: "Aşağı rezistivlik (12–30 ohm), yüksək NPHI — duzlu su zonası",
+    desc: "Su ilə dolu qumlar (Sw ≈ 100%), aşağı rezistivlik; 6221–6224 ft-də sıx zolaq",
     path: "/las-samples/guneshli-water.las",
     curves: ["GR", "RESD", "NPHI", "RHOB", "DT"],
-    highlight: "RESD < 30 ohmm — duzlu su doyumu göstəricisi",
+    highlight: "Sw ≈ 1.0 → pay yoxdur; sıx zolaqda φe < 0.08",
   },
 ];
 
@@ -434,6 +439,10 @@ function SampleCard({
 export default function WellLogModule() {
   const apiBase = getWellLogApiBase();
   const [logData, setLogData] = useState<LogData | null>(null);
+  const [params, setParams] = useState<PetroParams>(DEFAULT_PARAMS);
+  const lasDefaults = useMemo(() => (logData ? paramsFromLog(logData) : DEFAULT_PARAMS), [logData]);
+  const petroView = useMemo(() => (logData ? applyPetro(logData, params) : null), [logData, params]);
+  const viewLog: LogData | null = petroView ? petroView.log : null;
   const [loading, setLoading] = useState(false);
   const [convertingId, setConvertingId] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -519,8 +528,10 @@ export default function WellLogModule() {
       setLoading(false);
       setConvertingId(null);
       if (data) {
+        const p0 = paramsFromLog(data);
+        setParams(p0);
         setLogData(data);
-        void loadSummary(data);
+        void loadSummary(applyPetro(data, p0).log);
       }
     },
     [apiBase, loadSummary],
@@ -554,7 +565,7 @@ export default function WellLogModule() {
   };
 
   const handleExplain = async () => {
-    if (!logData) return;
+    if (!viewLog) return;
     setShowAiExplain(true);
     setAiExplainLoading(true);
     setAiExplainError(null);
@@ -562,7 +573,7 @@ export default function WellLogModule() {
       const res = await fetch("/api/well-log/explain", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildWellLogExplainPayload(logData, selectedDepth)),
+        body: JSON.stringify(buildWellLogExplainPayload(viewLog, selectedDepth)),
       });
       const data = (await res.json()) as { explanation?: string; error?: string };
       if (!res.ok) throw new Error(data.error ?? "Xəta baş verdi");
@@ -587,7 +598,7 @@ export default function WellLogModule() {
       </div>
 
       <main className={styles.main}>
-        {!logData ? (
+        {!logData || !viewLog ? (
           <div className={styles.workspace} style={{ maxWidth: 900 }}>
 
             {/* Sample fayllar */}
@@ -683,17 +694,18 @@ export default function WellLogModule() {
             <div className={styles.contentGrid}>
               <div className={styles.chartPanel}>
                 <WellChart
-                  key={`${logData.well_info?.well ?? ""}|${logData.zones.length}|${logData.curve_names.join(",")}`}
-                  logData={logData}
+                  key={`${viewLog.well_info?.well ?? ""}|${viewLog.zones.length}|${viewLog.curve_names.join(",")}`}
+                  logData={viewLog}
                   onDepthSelect={setSelectedDepth}
                   selectedDepth={selectedDepth}
+                  petro={{ rhoMa: params.rhoMa, rhoFl: params.rhoFl }}
                 />
               </div>
               <div className={styles.sidePanel}>
                 <AISummary
                   summary={logData.ai_summary}
                   status={summaryStatus}
-                  onRetry={() => void loadSummary(logData)}
+                  onRetry={() => void loadSummary(viewLog)}
                 />
                 <button
                   type="button"
@@ -703,8 +715,12 @@ export default function WellLogModule() {
                 >
                   {aiExplainLoading ? "Yüklənir…" : "AI ilə izah et"}
                 </button>
+                <PetroParamsPanel params={params} defaults={lasDefaults} onChange={setParams} />
               </div>
             </div>
+
+            <PetroSummary log={viewLog} unit="ft" />
+            <Crossplots log={viewLog} params={params} selectedDepth={selectedDepth} />
 
             {showAiExplain && (
               <section className={styles.aiExplainSection}>
@@ -724,7 +740,7 @@ export default function WellLogModule() {
               </section>
             )}
 
-            <WellLogChat logData={logData} selectedDepth={selectedDepth} />
+            <WellLogChat logData={viewLog} selectedDepth={selectedDepth} />
           </div>
         )}
       </main>

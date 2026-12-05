@@ -26,6 +26,7 @@ export function parseLasText(text: string): LogData {
 
   let section = "";
   const wellVals: Record<string, string> = {};
+  const lasParams: Record<string, number> = {};
   const curveNames: string[] = [];
   const dataRows: number[][] = [];
   let nullValue = -999.25;
@@ -54,6 +55,12 @@ export function parseLasText(text: string): LogData {
           const n = parseFloat(value);
           if (Number.isFinite(n)) nullValue = n;
         }
+      }
+    } else if (section === "P") {
+      const m = LINE_RE.exec(line);
+      if (m) {
+        const v = parseFloat(m[3]);
+        if (Number.isFinite(v)) lasParams[m[1].toUpperCase()] = v;
       }
     } else if (section === "C") {
       const m = LINE_RE.exec(line);
@@ -104,5 +111,6 @@ export function parseLasText(text: string): LogData {
     curves,
     zones,
     curve_names: curveNames.filter((c) => c !== depthKey),
+    las_params: Object.keys(lasParams).length ? lasParams : undefined,
   };
 }

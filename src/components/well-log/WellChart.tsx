@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { LogData, ZoneType } from "@/lib/well-log-types";
 import { zoneLabel } from "@/lib/well-log-explain";
+import { GAS_SEPARATION } from "@/lib/petrophysics";
 import styles from "./well-log.module.css";
 
 // ─── Dizayn tokenləri (Drilling modulu ilə eyni) ──────────────────────────
@@ -23,6 +24,7 @@ const ZONE_FILL: Record<ZoneType, string> = {
   gas: "#F87171",
   water: "#38BDF8",
   shale: "#6B82A0",
+  tight: "#2DD4BF",
   unknown: "transparent",
 };
 
@@ -52,12 +54,19 @@ interface CurveDef {
   scale: (maxVal: number) => Scale;
 }
 
+interface TrackFill {
+  label: string;
+  color: string;
+}
+
 interface TrackDef {
   id: string;
   title: string;
   short: string;
   kind: TrackKind;
   curves: CurveDef[];
+  fill?: TrackFill;
+  derived?: boolean;
 }
 
 const TRACK_DEFS: TrackDef[] = [
@@ -66,6 +75,7 @@ const TRACK_DEFS: TrackDef[] = [
     title: "Gamma Ray",
     short: "GR",
     kind: "gr",
+    fill: { label: "GR", color: "rgba(52,211,153,0.13)" },
     curves: [
       {
         aliases: ["GR", "GR_EDIT", "CGR", "GRC", "GR_1"],
@@ -130,6 +140,48 @@ const TRACK_DEFS: TrackDef[] = [
       },
     ],
   },
+  {
+    id: "vsh",
+    title: "Vsh (hesablanmış)",
+    short: "VSH",
+    kind: "plain",
+    derived: true,
+    fill: { label: "VSH", color: "rgba(214,163,107,0.28)" },
+    curves: [
+      {
+        aliases: ["VSH"],
+        label: "VSH",
+        unit: "V/V",
+        color: "#D6A36B",
+        scale: () => [0, 1],
+      },
+    ],
+  },
+  {
+    id: "phisw",
+    title: "φe · Sw (hesablanmış)",
+    short: "φ · Sw",
+    kind: "plain",
+    derived: true,
+    fill: { label: "SW", color: "rgba(52,211,153,0.30)" },
+    curves: [
+      {
+        aliases: ["PHIE"],
+        label: "PHIE",
+        unit: "V/V",
+        color: "#2DD4BF",
+        dash: [5, 3],
+        scale: () => [0.4, 0],
+      },
+      {
+        aliases: ["SW"],
+        label: "SW",
+        unit: "V/V",
+        color: "#60A5FA",
+        scale: () => [1, 0],
+      },
+    ],
+  },
 ];
 
 const OTHER_PALETTE = ["#FBBF24", "#2DD4BF", "#F472B6", "#A3E635", "#FB7185"];
@@ -154,7 +206,48 @@ interface BuiltTrack {
   kind: TrackKind;
   curves: BuiltCurve[];
   defaultOn: boolean;
+  fill?: TrackFill;
+  derived?: boolean;
 }
+
+// ─── "Bu nədir?" izahları ─────────────────────────────────────────────────
+const TRACK_HELP: Record<string, { title: string; body: string; tip: string }> = {
+  gr: {
+    title: "Gamma Ray (GR)",
+    body: "Formasiyanın təbii radioaktivliyini GAPI vahidi ilə ölçür. Şist tərkibində K, U və Th olduğuna görə yüksək, təmiz qum isə aşağı göstərir.",
+    tip: "GR aşağı → təmiz qum (potensial kollektor). GR yüksək → şist. Vsh məhz bu əyridən hesablanır.",
+  },
+  res: {
+    title: "Dərin rezistivlik (RESD / RT)",
+    body: "Layın elektrik müqavimətini Ω·m ilə ölçür. Duzlu su elektriki keçirir (aşağı müqavimət); neft və qaz isə izolyatordur (yüksək müqavimət). Şkala loqaritmikdir.",
+    tip: "Eyni məsaməlikdə rezistivlik artırsa, su doyumu azalır → hidrokarbon ehtimalı. Archie düsturu buna əsaslanır.",
+  },
+  nd: {
+    title: "Neytron – Sıxlıq (NPHI / RHOB)",
+    body: "Neytron əyrisi hidrogen indeksini, sıxlıq əyrisi isə bulk sıxlığı ölçür. Mayeylə dolu qumda iki əyri bir-birinə yaxın gedir.",
+    tip: "Qazda neytron azalır (az hidrogen), sıxlıq da azalır → əyrilər aralanır və sarı 'krossover' yaranır. Şistdə neytron yüksək, sıxlıq böyük olur → boz sahə.",
+  },
+  dt: {
+    title: "Sonic (DT)",
+    body: "Səs dalğasının 1 ft-i keçmə vaxtını (µs/ft) ölçür. Süxur sıxdırsa DT kiçikdir; məsaməlik və qaz artdıqca DT böyüyür (Wyllie düsturu).",
+    tip: "Seysmik data ilə bağlamada (well-tie) və məsaməliyin üçüncü qiymətləndirməsində istifadə olunur.",
+  },
+  vsh: {
+    title: "Vsh — şist həcmi (hesablanmış)",
+    body: "GR indeksindən Larionov (Tertiary) düzəlişi ilə hesablanır: 0 = təmiz qum, 1 = təmiz şist.",
+    tip: "Vsh kəsim həddindən (standart 0.4) böyükdürsə, interval kollektor sayılmır və 'şist' kimi rənglənir.",
+  },
+  phisw: {
+    title: "φe və Sw (hesablanmış)",
+    body: "φe — şist düzəlişli effektiv məsaməlik (sıxlıq və neytrondan). Sw — Archie düsturu ilə su doyumu: Sw = (a·Rw / (φe^m · Rt))^(1/n). Yaşıl sahə hidrokarbon doyumunu (1−Sw) göstərir.",
+    tip: "Yüksək φe + aşağı Sw = potensial pay. Rw, m, n parametrlərini sağ paneldə dəyişib nəticəyə təsirini izlə.",
+  },
+};
+const OTHER_HELP = {
+  title: "Əlavə əyri",
+  body: "Bu əyri standart trekə daxil deyil. Şkala məlumatın özünə görə avtomatik seçilib.",
+  tip: "Mnemonikanın mənasını LAS faylındakı ~Curve bölməsində tapa bilərsən.",
+};
 
 // ─── Köməkçilər ───────────────────────────────────────────────────────────
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -257,6 +350,8 @@ interface WellChartProps {
   logData: LogData;
   onDepthSelect: (depth: number) => void;
   selectedDepth: number | null;
+  /** Neytron–sıxlıq ayrılmasını hesablamaq üçün matriks/maye sıxlığı */
+  petro?: { rhoMa: number; rhoFl: number };
 }
 
 interface DragState {
@@ -266,7 +361,7 @@ interface DragState {
   moved: boolean;
 }
 
-export default function WellChart({ logData, onDepthSelect, selectedDepth }: WellChartProps) {
+export default function WellChart({ logData, onDepthSelect, selectedDepth, petro }: WellChartProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -347,7 +442,17 @@ export default function WellChart({ logData, onDepthSelect, selectedDepth }: Wel
           built.push(buildCurve(cd, key, curves[key]));
         }
       }
-      if (built.length) out.push({ id: td.id, title: td.title, short: td.short, kind: td.kind, curves: built, defaultOn: true });
+      if (built.length)
+        out.push({
+          id: td.id,
+          title: td.title,
+          short: td.short,
+          kind: td.kind,
+          curves: built,
+          defaultOn: !td.derived,
+          fill: td.fill && built.some((b) => b.label === td.fill!.label) ? td.fill : undefined,
+          derived: td.derived,
+        });
     }
     const noStandard = out.length === 0;
     curve_names
@@ -378,10 +483,15 @@ export default function WellChart({ logData, onDepthSelect, selectedDepth }: Wel
   const [hover, setHover] = useState<{ idx: number; x: number; y: number } | null>(null);
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const [dragging, setDragging] = useState(false);
+  const [helpId, setHelpId] = useState<string | null>(null);
 
+  const isOn = useCallback(
+    (t: BuiltTrack) => overrides[t.id] ?? (t.derived ? size.w >= 760 : t.defaultOn),
+    [overrides, size.w],
+  );
   const visibleTracks = useMemo(
-    () => tracks.filter((t) => overrides[t.id] ?? t.defaultOn),
-    [tracks, overrides],
+    () => tracks.filter((t) => isOn(t)),
+    [tracks, isOn],
   );
 
   const chartH = size.h - HEADER_H - PAD_B;
@@ -547,10 +657,11 @@ export default function WellChart({ logData, onDepthSelect, selectedDepth }: Wel
         return arr;
       });
 
-      // GR: sol kənardan əyriyə qədər doldurma
-      if (track.kind === "gr") {
-        ctx.fillStyle = "rgba(52,211,153,0.13)";
-        const arr = pts[0];
+      // Doldurma: sol kənardan seçilmiş əyriyə qədər (GR, Vsh, 1−Sw)
+      if (track.fill) {
+        const fi = Math.max(0, track.curves.findIndex((c) => c.label === track.fill!.label));
+        ctx.fillStyle = track.fill.color;
+        const arr = pts[fi];
         let run: { x: number; y: number }[] = [];
         const flush = () => {
           if (run.length > 1) {
@@ -567,15 +678,28 @@ export default function WellChart({ logData, onDepthSelect, selectedDepth }: Wel
         flush();
       }
 
-      // Neytron–Sıxlıq kəsişməsi (qaz effekti)
+      // Neytron–Sıxlıq kəsişməsi: rəng fiziki ayrılmaya görə (φD − φN > 0.04 → qaz)
       if (track.kind === "nd" && track.curves.length === 2 && !track.curves[0].fitted && !track.curves[1].fitted) {
         const an = pts[0];
         const ar = pts[1];
+        const nc = track.curves[0];
+        const rc = track.curves[1];
+        const pct = Math.max(Math.abs(nc.left), Math.abs(nc.right)) > 1.5;
+        const rhoMa = petro?.rhoMa ?? 2.65;
+        const rhoFl = petro?.rhoFl ?? 1.0;
+        const sepAt = (i: number): number | null => {
+          const nv = nc.data[i];
+          const rv = rc.data[i];
+          if (nv == null || rv == null) return null;
+          return (rhoMa - rv) / (rhoMa - rhoFl) - (pct ? nv / 100 : nv);
+        };
         for (let k = 0; k < an.length - 1; k++) {
           const n1 = an[k], n2 = an[k + 1], r1 = ar[k], r2 = ar[k + 1];
           if (!n1 || !n2 || !r1 || !r2) continue;
-          const sgn = n1.x - r1.x + (n2.x - r2.x);
-          ctx.fillStyle = sgn > 0 ? "rgba(251,191,36,0.40)" : "rgba(148,163,184,0.16)";
+          const s1 = sepAt(iS + k * stride);
+          const s2 = sepAt(iS + (k + 1) * stride);
+          if (s1 == null || s2 == null) continue;
+          ctx.fillStyle = (s1 + s2) / 2 > GAS_SEPARATION ? "rgba(251,191,36,0.42)" : "rgba(148,163,184,0.14)";
           ctx.beginPath();
           ctx.moveTo(r1.x, r1.y);
           ctx.lineTo(n1.x, n1.y);
@@ -782,7 +906,7 @@ export default function WellChart({ logData, onDepthSelect, selectedDepth }: Wel
     ctx.font = `600 9px ${MONO}`;
     ctx.textAlign = "center";
     ctx.fillText("XƏRİTƏ", mmX0 + MM_W / 2, HEADER_H - 8);
-  }, [size, view, hover, visibleTracks, runs, geo, dep, n, full, chartH, mmX0, selectedDepth, depth_key]);
+  }, [size, view, hover, visibleTracks, runs, geo, dep, n, full, chartH, mmX0, selectedDepth, depth_key, petro]);
 
   // ─── Hadisələr ──────────────────────────────────────────────────────────
   const localPos = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -854,7 +978,7 @@ export default function WellChart({ logData, onDepthSelect, selectedDepth }: Wel
   const zoomBy = (factor: number) => setView(([a, b]) => zoomAround(a, b, 0.5, factor, n));
 
   const toggleTrack = (t: BuiltTrack) =>
-    setOverrides((prev) => ({ ...prev, [t.id]: !(prev[t.id] ?? t.defaultOn) }));
+    setOverrides((prev) => ({ ...prev, [t.id]: !isOn(t) }));
 
   // ─── Tooltip ────────────────────────────────────────────────────────────
   const tip = hover
@@ -873,25 +997,48 @@ export default function WellChart({ logData, onDepthSelect, selectedDepth }: Wel
       <div className={styles.chartToolbar}>
         <div className={styles.logToggles}>
           {tracks.map((t) => {
-            const on = overrides[t.id] ?? t.defaultOn;
+            const on = isOn(t);
+            const tone = { "--tone": t.curves[0].color } as CSSProperties;
             return (
-              <button
-                key={t.id}
-                type="button"
-                className={`${styles.logToggle} ${on ? styles.logToggleActive : ""}`}
-                style={{ "--tone": t.curves[0].color } as CSSProperties}
-                onClick={() => toggleTrack(t)}
-                aria-pressed={on}
-              >
-                {t.curves.map((c) => c.label).join(" · ")}
-              </button>
+              <span key={t.id} className={styles.logToggleGroup} style={tone}>
+                <button
+                  type="button"
+                  className={`${styles.logToggle} ${styles.logToggleMain} ${on ? styles.logToggleActive : ""}`}
+                  onClick={() => toggleTrack(t)}
+                  aria-pressed={on}
+                >
+                  {t.derived ? "Σ " : ""}
+                  {t.curves.map((c) => c.label).join(" · ")}
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.logToggle} ${styles.logToggleInfo} ${helpId === t.id ? styles.logToggleActive : ""}`}
+                  onClick={() => setHelpId((h) => (h === t.id ? null : t.id))}
+                  aria-label={`${t.title}: bu nədir?`}
+                  aria-pressed={helpId === t.id}
+                  title="Bu nədir?"
+                >
+                  ?
+                </button>
+              </span>
             );
           })}
         </div>
 
+        {helpId && (() => {
+          const h = TRACK_HELP[helpId] ?? OTHER_HELP;
+          return (
+            <div className={styles.helpCard}>
+              <div className={styles.helpTitle}>{h.title}</div>
+              <p className={styles.helpBody}>{h.body}</p>
+              <p className={styles.helpTip}>💡 {h.tip}</p>
+            </div>
+          );
+        })()}
+
         <div className={styles.toolbarRow}>
           <div className={styles.legend}>
-            {(["oil", "gas", "water", "shale"] as ZoneType[]).map((z) => (
+            {(["oil", "gas", "water", "tight", "shale"] as ZoneType[]).map((z) => (
               <div key={z} className={styles.legendItem}>
                 <div className={styles.legendDot} style={{ background: ZONE_FILL[z] }} />
                 {zoneLabel(z)}

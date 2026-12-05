@@ -23,6 +23,7 @@ const ZONE_LABELS: Record<ZoneType, string> = {
   gas: "qaz",
   water: "su",
   shale: "şist",
+  tight: "sıx kollektor",
   unknown: "naməlum",
 };
 
@@ -66,7 +67,7 @@ function buildZoneIntervals(
 function buildSampleTable(logData: LogData): string {
   const { curves, depth_key, curve_names } = logData;
   const depths = curves[depth_key] ?? [];
-  const keys = [depth_key, ...curve_names.slice(0, 4)];
+  const keys = [depth_key, ...curve_names.slice(0, 8)];
   const n = depths.length;
   const step = Math.max(1, Math.floor(n / 60));
   const indices = Array.from({ length: Math.min(60, n) }, (_, j) => j * step).filter(
@@ -78,7 +79,9 @@ function buildSampleTable(logData: LogData): string {
     keys
       .map((k) => {
         const v = curves[k]?.[i];
-        return v == null ? "N/A" : Number(v).toFixed(1);
+        if (v == null) return "N/A";
+        const x = Number(v);
+        return Math.abs(x) < 10 ? x.toFixed(3) : x.toFixed(1);
       })
       .join("  "),
   );

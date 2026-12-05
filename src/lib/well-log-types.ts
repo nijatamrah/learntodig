@@ -4,7 +4,7 @@ export interface WellInfo {
   company?: string;
 }
 
-export type ZoneType = "oil" | "gas" | "water" | "shale" | "unknown";
+export type ZoneType = "oil" | "gas" | "water" | "shale" | "tight" | "unknown";
 
 export interface LogData {
   well_info: WellInfo;
@@ -13,6 +13,8 @@ export interface LogData {
   zones: ZoneType[];
   curve_names: string[];
   ai_summary?: string;
+  /** LAS ~PARAMETER bölməsindən oxunan dəyərlər (RW, RHOMA ...) */
+  las_params?: Record<string, number>;
 }
 
 export interface ChatMessage {

@@ -190,12 +190,17 @@
   flex-direction: column;
   gap: 12px;
   position: sticky;
-  top: 16px;
+  top: 80px;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 @media (max-width: 1100px) {
   .sidePanel {
     position: static;
+    max-height: none;
+    overflow: visible;
   }
 }
 
@@ -227,7 +232,6 @@
 }
 
 .logToggle {
-  --tone: #8da2bf;
   padding: 5px 13px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -241,13 +245,13 @@
 }
 
 .logToggle:hover {
-  border-color: var(--tone);
+  border-color: var(--tone, #8da2bf);
 }
 
 .logToggleActive {
-  border-color: var(--tone);
-  color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  border-color: var(--tone, #8da2bf);
+  color: var(--tone, #8da2bf);
+  background: color-mix(in srgb, var(--tone, #8da2bf) 14%, transparent);
 }
 
 .legend {
@@ -538,4 +542,256 @@
   .uploadZone {
     padding: 32px 20px;
   }
+}
+
+/* ── Trek çipləri + izah kartı ────────────────────────────────────────── */
+.logToggleGroup {
+  display: inline-flex;
+}
+
+.logToggleMain {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.logToggleInfo {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left-width: 0;
+  padding: 5px 9px;
+}
+
+.helpCard {
+  background: var(--wl-panel2);
+  border: 1px solid var(--wl-line);
+  border-left: 3px solid var(--wl-accent);
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+
+.helpTitle {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--wl-text);
+}
+
+.helpBody {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--wl-text2);
+}
+
+.helpTip {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: #fbbf24;
+}
+
+/* ── Parametr paneli, hesabat, crossplot ──────────────────────────────── */
+.panelCard,
+.reportSection {
+  background: var(--wl-panel);
+  border: 1px solid var(--wl-line);
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+
+.reportSection {
+  margin-top: 14px;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.panelTitle {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--wl-text);
+}
+
+.panelNote {
+  margin: 4px 0 10px;
+  font-size: 0.74rem;
+  color: var(--wl-muted);
+}
+
+.linkBtn {
+  background: none;
+  border: none;
+  color: var(--wl-accent);
+  font-family: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.paramGroup {
+  margin-top: 10px;
+}
+
+.paramGroupTitle {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--wl-muted);
+  margin-bottom: 6px;
+}
+
+.paramGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.paramField {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.72rem;
+  color: #8da2bf;
+}
+
+.paramInput {
+  width: 100%;
+  background: var(--wl-bg);
+  border: 1px solid var(--wl-line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  color: var(--wl-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  outline: none;
+}
+
+.paramInput:focus {
+  border-color: var(--wl-accent);
+}
+
+.reportBtns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.stat {
+  background: var(--wl-panel2);
+  border: 1px solid var(--wl-line);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+
+.statAccent {
+  border-color: rgba(245, 158, 11, 0.5);
+}
+
+.statLabel {
+  font-size: 0.7rem;
+  color: var(--wl-muted);
+}
+
+.statValue {
+  margin-top: 2px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--wl-text);
+}
+
+.statAccent .statValue {
+  color: var(--wl-accent);
+}
+
+.statSub {
+  font-size: 0.68rem;
+  color: var(--wl-muted);
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--wl-line);
+  border-radius: 12px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.table th {
+  text-align: left;
+  padding: 9px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--wl-muted);
+  background: var(--wl-panel2);
+}
+
+.table td {
+  padding: 8px 12px;
+  color: var(--wl-text2);
+  border-top: 1px solid var(--wl-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.tableEmpty {
+  text-align: center;
+  color: var(--wl-muted) !important;
+}
+
+.zoneChip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.xplotGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.xplotFig {
+  margin: 0;
+}
+
+.xplotTitle {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--wl-text);
+  margin-bottom: 6px;
+}
+
+.xplotSvg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+}
+
+.xplotNote {
+  margin: 8px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.55;
+  color: var(--wl-muted);
 }
