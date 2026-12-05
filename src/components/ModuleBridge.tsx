@@ -1,9 +1,12 @@
 "use client";
 import Link from "next/link";
+import { isModuleAvailable } from "@/lib/modules/registry";
 
 interface ModuleInfo {
   name: string;
   url: string;
+  /** registry id — planned modul üçün "Tezliklə" göstərilir */
+  moduleId?: string;
   icon: string;
   tagline: string;
   bullets: string[];
@@ -46,6 +49,7 @@ const TOPIC_TO_MODULE: Record<string, ModuleInfo> = {
   reservoir: {
     name: "Petrel Modulu",
     url: "/modules/petrel",
+    moduleId: "petrel",
     icon: "🗺️",
     tagline: "Rezervuar modelini qur, məsaməlilik və keçiriciliyi xəritələ",
     bullets: [
@@ -57,6 +61,7 @@ const TOPIC_TO_MODULE: Record<string, ModuleInfo> = {
   production: {
     name: "Prosper Modulu",
     url: "/modules/prosper",
+    moduleId: "prosper",
     icon: "🛢️",
     tagline: "IPR əyrisi çək, ESP dizaynını optimallaşdır",
     bullets: [
@@ -70,6 +75,7 @@ const TOPIC_TO_MODULE: Record<string, ModuleInfo> = {
 export default function ModuleBridge({ topic }: { topic: string }) {
   const moduleInfo = TOPIC_TO_MODULE[topic];
   if (!moduleInfo) return null;
+  const soon = !!moduleInfo.moduleId && !isModuleAvailable(moduleInfo.moduleId);
 
   return (
     <div className="mt-12 mb-6">
@@ -93,15 +99,21 @@ export default function ModuleBridge({ topic }: { topic: string }) {
             </div>
           </div>
 
-          <Link
-            href={moduleInfo.url}
-            className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700 transition"
-          >
-            Açıq et
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-            </svg>
-          </Link>
+          {soon ? (
+            <span className="shrink-0 inline-flex items-center rounded-xl bg-slate-200 px-4 py-2 text-sm font-medium text-slate-500">
+              🔒 Tezliklə
+            </span>
+          ) : (
+            <Link
+              href={moduleInfo.url}
+              className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700 transition"
+            >
+              Açıq et
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+              </svg>
+            </Link>
+          )}
         </div>
 
         <p className="text-sm text-slate-600 mb-3">{moduleInfo.tagline}</p>

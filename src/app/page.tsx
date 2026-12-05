@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { moduleCounts } from "@/lib/modules/registry";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 
@@ -106,7 +107,7 @@ export default function HomePage() {
 
           <div className="flex gap-10 flex-wrap justify-center mt-14">
             {[
-              { num: "6", label: "Praktika modulu" },
+              { num: String(moduleCounts().available), label: "Aktiv praktika modulu" },
               { num: "5", label: "Dərs bloku" },
               { num: "100+", label: "Quiz sualı" },
               { num: "AI", label: "Hər dərsdə" },

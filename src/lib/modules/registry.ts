@@ -12,7 +12,7 @@ export const MODULES: ModuleDef[] = [
     icon: "⛏",
     accent: "#FBBF24",
     tag: "Flaqman",
-    status: "restoring",
+    status: "live",
     level: "Başlanğıc → Orta",
     hours: 40,
     desc: "Təzyiqlər, hidravlika, T&D, casing, well control — real hesablamalar və missiyalarla.",
@@ -34,7 +34,7 @@ export const MODULES: ModuleDef[] = [
     icon: "🛢️",
     accent: "#FF6B2B",
     tag: "Simulyator",
-    status: "live",
+    status: "planned",
     level: "Orta",
     hours: 20,
     desc: "Quyu parametrlərini dəyişdir, məhsuldarlıq və axın rejimini izlə.",
@@ -64,7 +64,7 @@ export const MODULES: ModuleDef[] = [
     icon: "⚡",
     accent: "#A78BFA",
     tag: "Ssenari",
-    status: "live",
+    status: "planned",
     level: "Orta → İrəli",
     hours: 25,
     desc: "Rezervuar simulyasiyası, hasilat proqnozu, ssenari müqayisəsi.",
@@ -79,7 +79,7 @@ export const MODULES: ModuleDef[] = [
     icon: "🗺️",
     accent: "#3B82F6",
     tag: "AI · 3D",
-    status: "live",
+    status: "planned",
     level: "Orta",
     hours: 25,
     desc: "Rezervuar modelləməsi, məsaməlilik, keçiricilik.",
@@ -105,4 +105,15 @@ export const MODULES: ModuleDef[] = [
 
 export function getModule(id: string): ModuleDef | undefined {
   return MODULES.find((m) => m.id === id);
+}
+
+/** Modul istifadəçiyə açıqdır (planned = "Tezliklə", açılmır). */
+export function isModuleAvailable(id: string): boolean {
+  const m = getModule(id);
+  return !!m && m.status !== "planned";
+}
+
+export function moduleCounts(): { available: number; soon: number; total: number } {
+  const available = MODULES.filter((m) => m.status !== "planned").length;
+  return { available, soon: MODULES.length - available, total: MODULES.length };
 }

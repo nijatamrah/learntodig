@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { moduleCounts } from "@/lib/modules/registry";
 import { createClient } from "@/utils/supabase/client";
 import { useRouter } from "next/navigation";
 import DailyDrill from "@/app/components/DailyDrill";
 
 const quickLinks = [
   { title: "Dərslər", desc: "Geologiya, Drilling, Rezervuar və daha çox", icon: "📚", color: "#FF6B2B", href: "/learn", tag: "5 mövzu" },
-  { title: "Modullar", desc: "Real simulyatorlar — LAS, IPR, Eclipse", icon: "⚡", color: "#00D4FF", href: "/modules", tag: "6 modul" },
+  { title: "Modullar", desc: "Real simulyatorlar — LAS, IPR, Eclipse", icon: "⚡", color: "#00D4FF", href: "/modules", tag: `${moduleCounts().available} aktiv · ${moduleCounts().soon} tezliklə` },
   { title: "Azərbaycan Yataqları", desc: "Günəşli, ACG, Çıraq — xəritə və tarix", icon: "🗺️", color: "#34D399", href: "/azerbaijan-fields", tag: "İnteraktiv" },
   { title: "Karyera Xəritəsi", desc: "Karyera yolları, vəzifələr, maaşlar", icon: "🏭", color: "#A78BFA", href: "/industry-map", tag: "Yeni" },
   { title: "Alət və Avadanlıqlar", desc: "Sahədəki əsas alətlər və avadanlıqlar", icon: "🔧", color: "#FBBF24", href: "/equipment", tag: "Kataloq" },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isModuleAvailable } from "@/lib/modules/registry";
 
 type Department = "Subsurface" | "Operations" | "Exploration" | "Safety";
 
@@ -351,15 +352,15 @@ export default function IndustryMap() {
                 <div className="flex flex-wrap gap-2">
                   {active.id === "reservoir" && (
                     <>
-                      <ModuleLink href="/modules/eclipse" label="Eclipse" />
-                      <ModuleLink href="/modules/petrel" label="Petrel" />
+                      <ModuleLink href="/modules/eclipse" label="Eclipse" soon={!isModuleAvailable("eclipse")} />
+                      <ModuleLink href="/modules/petrel" label="Petrel" soon={!isModuleAvailable("petrel")} />
                     </>
                   )}
                   {active.id === "drilling" && (
                     <ModuleLink href="/learn/drilling" label="Drilling" />
                   )}
                   {active.id === "production" && (
-                    <ModuleLink href="/modules/prosper" label="Prosper" />
+                    <ModuleLink href="/modules/prosper" label="Prosper" soon={!isModuleAvailable("prosper")} />
                   )}
                   {active.id === "petrophysicist" && (
                     <ModuleLink href="/learn/well-log" label="Well Log AI" />
@@ -388,7 +389,14 @@ export default function IndustryMap() {
   );
 }
 
-function ModuleLink({ href, label }: { href: string; label: string }) {
+function ModuleLink({ href, label, soon = false }: { href: string; label: string; soon?: boolean }) {
+  if (soon) {
+    return (
+      <span className="text-xs px-3 py-1.5 rounded-lg bg-gray-700 text-gray-400 font-medium cursor-not-allowed">
+        {label} · Tezliklə
+      </span>
+    );
+  }
   return (
     <a
       href={href}
