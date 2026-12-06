@@ -14,6 +14,9 @@ function isProtectedPath(pathname: string): boolean {
   // İnteraktiv oyun — leaderboard hesab tələb edir
   if (pathname.startsWith('/game')) return true
 
+  // Study tracker — şəxsi səhifə
+  if (pathname.startsWith('/progress') || pathname.startsWith('/profile') || pathname.startsWith('/u/')) return true
+
   return false
 }
 

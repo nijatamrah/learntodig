@@ -24,6 +24,7 @@ import {
   Hammer,
   Users,
   ChevronDown,
+  TrendingUp,
 } from "lucide-react";
 
 // Tək başlıq kimi qalan linklər
@@ -50,6 +51,7 @@ const navGroups = [
     items: [
       { href: "/modules", label: "Modullar", icon: LayoutGrid },
       { href: "/game",    label: "Oyun",     icon: Gamepad2   },
+      { href: "/progress", label: "Progressim", icon: TrendingUp },
     ],
   },
   {
@@ -282,14 +284,14 @@ function NavbarInner() {
             {!authLoading &&
               (user ? (
                 <>
-                  <div className="flex items-center gap-2">
+                  <Link href="/profile" title="Kabinetim" className="flex items-center gap-2 rounded-lg transition-opacity hover:opacity-80">
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B2B] to-[#FF8F5C] text-[11px] font-bold text-[#0A0F1E]">
                       {initials || "U"}
                     </div>
                     <span className="max-w-[120px] truncate text-[13.5px] font-medium text-[#F0F4FF]">
                       {displayName}
                     </span>
-                  </div>
+                  </Link>
                   <button
                     onClick={handleSignOut}
                     title="Çıxış"
@@ -421,14 +423,14 @@ function NavbarInner() {
             {!authLoading &&
               (user ? (
                 <div className="flex items-center justify-between px-3 py-2">
-                  <div className="flex items-center gap-2">
+                  <Link href="/profile" onClick={() => setMobileOpen(false)} className="flex items-center gap-2">
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B2B] to-[#FF8F5C] text-[11px] font-bold text-[#0A0F1E]">
                       {initials || "U"}
                     </div>
                     <span className="text-[14px] font-medium text-[#F0F4FF]">
                       {displayName}
                     </span>
-                  </div>
+                  </Link>
                   <button
                     onClick={handleSignOut}
                     className="text-[13px] text-white/[0.45] hover:text-[#FF6B2B]"

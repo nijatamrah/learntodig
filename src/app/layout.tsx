@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Navbar from "./components/Navbar";
 import GlossaryWrapper from "./components/GlossaryWrapper";
+import ActivityTracker from "@/components/tracker/ActivityTracker";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -44,6 +45,7 @@ export default function RootLayout({
       <body className={`${inter.variable} antialiased bg-[#0A0F1E]`}>
         <Navbar />
         <GlossaryWrapper />
+        <ActivityTracker />
         <NavContent>{children}</NavContent>
       </body>
     </html>

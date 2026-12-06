@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { useCompletedLessons } from "@/lib/tracker/hooks";
 
 const PATH_COLOR = "#FF6B2B";
 
@@ -65,10 +66,11 @@ const sections: Section[] = [
 ];
 
 export default function DrillingPathPage() {
+  const doneSet = useCompletedLessons("drilling");
   const [openSection, setOpenSection] = useState<string | null>("2.1");
 
   const allLessons = sections.flatMap((s) => s.lessons);
-  const totalDone = allLessons.filter((l) => l.done).length;
+  const totalDone = allLessons.filter((l) => doneSet.has(l.slug)).length;
 
   return (
     <main className="min-h-screen relative overflow-hidden" style={{ background: "#080C18" }}>
@@ -125,7 +127,7 @@ export default function DrillingPathPage() {
         <div className="space-y-3">
           {sections.map((section) => {
             const isOpen = openSection === section.id;
-            const sectionDone = section.lessons.filter((l) => l.done).length;
+            const sectionDone = section.lessons.filter((l) => doneSet.has(l.slug)).length;
 
             return (
               <div
@@ -177,12 +179,12 @@ export default function DrillingPathPage() {
                           <span
                             className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 text-[10px]"
                             style={{
-                              background: lesson.done ? "#22C55E22" : "rgba(255,255,255,0.05)",
-                              border: `1px solid ${lesson.done ? "#22C55E66" : "rgba(255,255,255,0.1)"}`,
-                              color: lesson.done ? "#22C55E" : "#3D5570",
+                              background: doneSet.has(lesson.slug) ? "#22C55E22" : "rgba(255,255,255,0.05)",
+                              border: `1px solid ${doneSet.has(lesson.slug) ? "#22C55E66" : "rgba(255,255,255,0.1)"}`,
+                              color: doneSet.has(lesson.slug) ? "#22C55E" : "#3D5570",
                             }}
                           >
-                            {lesson.done ? "✓" : ""}
+                            {doneSet.has(lesson.slug) ? "✓" : ""}
                           </span>
                           <span className="text-[11px] font-mono" style={{ color: "#3D5570" }}>
                             {lesson.id}

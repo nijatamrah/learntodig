@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useCompletedCounts } from "@/lib/tracker/hooks";
 
 interface LearningPath {
   n: number;
@@ -21,7 +22,8 @@ const paths: LearningPath[] = [
 ];
 
 export default function LessonsPage() {
-  const totalDone = paths.reduce((a, p) => a + p.completedTopics, 0);
+  const counts = useCompletedCounts();
+  const totalDone = paths.reduce((a, p) => a + (counts[p.slug] ?? 0), 0);
   const totalAll = paths.reduce((a, p) => a + p.totalTopics, 0);
 
   return (
@@ -79,9 +81,10 @@ export default function LessonsPage() {
 
           <ul className="space-y-4">
             {paths.map((path) => {
-              const pct = Math.round((path.completedTopics / path.totalTopics) * 100);
+              const completed = counts[path.slug] ?? 0;
+              const pct = Math.round((completed / path.totalTopics) * 100);
               const isDone = pct === 100;
-              const isStarted = path.completedTopics > 0;
+              const isStarted = completed > 0;
 
               return (
                 <li key={path.slug}>
@@ -136,7 +139,7 @@ export default function LessonsPage() {
                           />
                         </div>
                         <span className="text-[11px] font-['Space_Grotesk'] w-11 text-right" style={{ color: "#3D5570" }}>
-                          {path.completedTopics}/{path.totalTopics}
+                          {completed}/{path.totalTopics}
                         </span>
                       </div>
                     </div>

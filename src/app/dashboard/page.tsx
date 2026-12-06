@@ -13,6 +13,7 @@ const quickLinks = [
   { title: "Azərbaycan Yataqları", desc: "Günəşli, ACG, Çıraq — xəritə və tarix", icon: "🗺️", color: "#34D399", href: "/azerbaijan-fields", tag: "İnteraktiv" },
   { title: "Karyera Xəritəsi", desc: "Karyera yolları, vəzifələr, maaşlar", icon: "🏭", color: "#A78BFA", href: "/industry-map", tag: "Yeni" },
   { title: "Alət və Avadanlıqlar", desc: "Sahədəki əsas alətlər və avadanlıqlar", icon: "🔧", color: "#FBBF24", href: "/equipment", tag: "Kataloq" },
+  { title: "Progressim", desc: "Vaxt, ardıcıl günlər, tamamlanan dərslər", icon: "📈", color: "#34D399", href: "/progress", tag: "Tracker" },
   { title: "Bilik Oyunu", desc: "Quiz sualları ilə özünü yoxla", icon: "🎮", color: "#F87171", href: "/game", tag: "Oyna" },
 ];
 
