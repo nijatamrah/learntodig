@@ -16,9 +16,9 @@
     "@react-three/fiber": "^9.6.1",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.108.2",
-    "axios": "^1.16.1",
+    "axios": "^1.22.0",
     "lucide-react": "^1.43.0",
-    "next": "^15.3.3",
+    "next": "^15.5.29",
     "next-intl": "^4.13.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
@@ -33,7 +33,7 @@
     "@types/three": "^0.184.1",
     "concurrently": "^9.1.2",
     "eslint": "^9.28.0",
-    "eslint-config-next": "^15.3.3",
+    "eslint-config-next": "^15.5.29",
     "tailwindcss": "^4.1.8",
     "typescript": "^5.8.3"
   }
