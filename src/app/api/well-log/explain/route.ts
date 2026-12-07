@@ -4,6 +4,7 @@ import type { WellLogExplainPayload } from "@/lib/well-log-explain";
 import { zoneLabel } from "@/lib/well-log-explain";
 
 import { guardAI } from "@/lib/ai-guard";
+import { readJsonLimited } from "@/lib/ai-input";
 export const runtime = "nodejs";
 
 const MODEL = "claude-sonnet-4-5";
@@ -33,12 +34,9 @@ export async function POST(request: Request) {
     );
   }
 
-  let payload: WellLogExplainPayload;
-  try {
-    payload = (await request.json()) as WellLogExplainPayload;
-  } catch {
-    return NextResponse.json({ error: "Yanlış sorğu formatı" }, { status: 400 });
-  }
+  const limited = await readJsonLimited(request, 400_000);
+  if (!limited.ok) return limited.response;
+  const payload = limited.data as unknown as WellLogExplainPayload;
 
   if (!payload.sampleTable || !payload.depthKey) {
     return NextResponse.json(

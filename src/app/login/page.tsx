@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/utils/supabase/client'
+import { safeRedirectPath } from '@/lib/safe-redirect'
  
 function LoginForm() {
   const router = useRouter()
@@ -15,7 +16,7 @@ function LoginForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
  
-  const redirectTo = searchParams.get('redirect') || '/'
+  const redirectTo = safeRedirectPath(searchParams.get('redirect'))
   const cameFromProtected = searchParams.get('redirect') !== null
  
   async function handleSubmit(e: React.FormEvent) {

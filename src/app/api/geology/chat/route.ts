@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 
 import { guardAI } from "@/lib/ai-guard";
+import { readJsonLimited, clampText } from "@/lib/ai-input";
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
@@ -13,7 +14,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ reply: 'ANTHROPIC_API_KEY tapılmadı.' }, { status: 500 });
   }
 
-  const { message } = await req.json();
+  const body = await readJsonLimited(req, 6_000);
+  if (!body.ok) return body.response;
+  const message = clampText(body.data.message, 1500);
+  if (!message) {
+    return NextResponse.json({ reply: 'Sual boşdur.' }, { status: 400 });
+  }
 
   const anthropic = new Anthropic({ apiKey });
 

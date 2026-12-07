@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 
 import { guardAI } from "@/lib/ai-guard";
+import { readJsonLimited } from "@/lib/ai-input";
 export const runtime = "nodejs";
 
 const MODEL = "claude-sonnet-4-5";
@@ -38,12 +39,9 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: ExplainRequest;
-  try {
-    body = (await request.json()) as ExplainRequest;
-  } catch {
-    return NextResponse.json({ error: "Yanlış sorğu formatı" }, { status: 400 });
-  }
+  const limited = await readJsonLimited(request, 4_000);
+  if (!limited.ok) return limited.response;
+  const body = limited.data as unknown as ExplainRequest;
 
   const { parameters: p, results: r } = body;
   if (!p || !r) {

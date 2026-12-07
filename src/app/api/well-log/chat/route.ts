@@ -4,6 +4,7 @@ import type { WellLogChatContext } from "@/lib/well-log-explain";
 import { zoneLabel } from "@/lib/well-log-explain";
 
 import { guardAI } from "@/lib/ai-guard";
+import { readJsonLimited } from "@/lib/ai-input";
 export const runtime = "nodejs";
 
 const MODEL = "claude-sonnet-4-5";
@@ -68,12 +69,9 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: ChatRequest;
-  try {
-    body = (await request.json()) as ChatRequest;
-  } catch {
-    return NextResponse.json({ error: "Yanlış sorğu formatı" }, { status: 400 });
-  }
+  const limited = await readJsonLimited(request, 400_000);
+  if (!limited.ok) return limited.response;
+  const body = limited.data as unknown as ChatRequest;
 
   const { message, logContext, history = [] } = body;
   if (!message?.trim() || !logContext?.denseSampleTable) {

@@ -38,8 +38,11 @@ const FACTS = [
 
 export async function GET(request: Request) {
   // Cron job authorization
+  // DİQQƏT: CRON_SECRET təyin olunmayıbsa sorğu həmişə rədd edilir
+  // (əks halda "Bearer undefined" göndərən hər kəs içəri girə bilərdi).
+  const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

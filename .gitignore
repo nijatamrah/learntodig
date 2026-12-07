@@ -40,3 +40,10 @@ services/welllog-api/.env
 # typescript
 *.tsbuildinfo
 .vercel
+
+# python cache
+__pycache__/
+*.pyc
+
+# local MCP config (may contain tokens)
+.mcp.json
