@@ -54,7 +54,7 @@ export default function MessagesPage() {
       let namesById: Record<string, string> = {};
       if (otherIds.length > 0) {
         const { data: profiles } = await supabase
-          .from("profiles")
+          .from("public_profiles")
           .select("id, full_name")
           .in("id", otherIds);
         namesById = Object.fromEntries(
@@ -79,7 +79,7 @@ export default function MessagesPage() {
     if (q.trim().length < 2 || !myId) { setResults([]); return; }
     setSearching(true);
     const { data } = await supabase
-      .from("profiles")
+      .from("public_profiles")
       .select("id, full_name")
       .ilike("full_name", `%${q}%`)
       .neq("id", myId)

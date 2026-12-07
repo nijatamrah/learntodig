@@ -43,7 +43,7 @@ export default function ConversationPage() {
       if (convo) {
         const otherId = convo.user_a === user.id ? convo.user_b : convo.user_a;
         const { data: profile } = await supabase
-          .from("profiles")
+          .from("public_profiles")
           .select("full_name")
           .eq("id", otherId)
           .single();

@@ -47,7 +47,7 @@ export default function DebateRoomPage() {
     const unique = Array.from(new Set(userIds));
     if (unique.length === 0) return;
     const { data } = await supabase
-      .from("profiles")
+      .from("public_profiles")
       .select("id, full_name")
       .in("id", unique);
     setNamesById((prev) => {
