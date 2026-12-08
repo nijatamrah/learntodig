@@ -33,7 +33,7 @@ export default function AISummary({ summary, status = "idle", onRetry }: AISumma
         <p style={{ fontSize: "0.85rem", color: "#B7C5DD", lineHeight: 1.65 }}>{summary}</p>
       ) : status === "error" ? (
         <p style={{ fontSize: "0.85rem", color: "#8DA2BF", lineHeight: 1.65 }}>
-          AI xülasəsi hələ hazır deyil.{" "}
+          AI xülasəsi hələ hazır deyil (server yenicə oyanırsa bir az gözləyib yenidən cəhd et).{" "}
           {onRetry && (
             <button
               type="button"
@@ -46,7 +46,7 @@ export default function AISummary({ summary, status = "idle", onRetry }: AISumma
         </p>
       ) : (
         <p style={{ fontSize: "0.85rem", color: "#8DA2BF", lineHeight: 1.65 }}>
-          Analiz hazırlanır… (qrafik artıq hazırdır, aşağıda istifadə edə bilərsən)
+          Analiz hazırlanır… Server yatmış olarsa ilk sorğu 30–60 saniyə çəkə bilər. (qrafik artıq hazırdır, aşağıda istifadə edə bilərsən)
         </p>
       )}
     </div>
