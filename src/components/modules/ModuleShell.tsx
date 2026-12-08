@@ -71,7 +71,7 @@ export default function ModuleShell({ mod, tabs, title, subtitle, eyebrow, backH
 
         {intro}
 
-        <div className="flex gap-1 border-b border-[rgba(255,255,255,0.07)] mb-6 overflow-x-auto">
+        <div className="flex gap-1 border-b border-[rgba(255,255,255,0.07)] mb-6 overflow-x-auto overflow-y-hidden pb-px">
           {tabs.map((t) => (
             <button
               key={t.id}
