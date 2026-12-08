@@ -29,6 +29,19 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.json",
   metadataBase: new URL("https://learntodig.org"),
+  openGraph: {
+    type: "website",
+    url: "https://learntodig.org",
+    siteName: "LearntoDig",
+    title: "LearntoDig",
+    description: "Neft-qaz sahəsi üçün interaktiv öyrənmə platformu",
+    locale: "az_AZ",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "LearntoDig",
+    description: "Neft-qaz sahəsi üçün interaktiv öyrənmə platformu",
+  },
 };
 
 export default function RootLayout({

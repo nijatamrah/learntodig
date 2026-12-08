@@ -31,28 +31,18 @@ export default function DailyDrill() {
     const today = new Date().toISOString().split("T")[0];
     const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
 
-    console.log("=== STREAK DEBUG ===");
-    console.log("today:", today);
-    console.log("yesterday:", yesterday);
 
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from("user_streaks")
       .select("*")
       .eq("user_id", user.id)
       .single();
 
-    console.log("DB data:", JSON.stringify(data));
-    console.log("DB error:", error);
-    console.log("last_drill_date:", data?.last_drill_date);
-    console.log("last_drill_date type:", typeof data?.last_drill_date);
-    console.log("match today?", data?.last_drill_date === today);
-    console.log("match yesterday?", data?.last_drill_date === yesterday);
 
     if (data) {
       const lastDate = data.last_drill_date;
 
       if (lastDate === today) {
-        console.log("→ BRANCH: done (already drilled today)");
         setStreak(data);
         setNewStreak(data.streak_count);
         setDrilledToday(true);
@@ -61,16 +51,13 @@ export default function DailyDrill() {
         await loadFact(user.id);
         setShowFact(true);
       } else if (lastDate === yesterday) {
-        console.log("→ BRANCH: idle (drilled yesterday, streak continues)");
         setStreak(data);
         setPhase("idle");
       } else {
-        console.log("→ BRANCH: idle (streak reset, last date was:", lastDate, ")");
         setStreak({ ...data, streak_count: 0 });
         setPhase("idle");
       }
     } else {
-      console.log("→ BRANCH: no row found, first time user");
       setStreak({ streak_count: 0, total_visits: 0, last_drill_date: null });
       setPhase("idle");
     }
@@ -110,10 +97,6 @@ export default function DailyDrill() {
         ? (streak.streak_count || 0) + 1
         : 1;
 
-    console.log("=== HANDLE DRILL ===");
-    console.log("today:", today);
-    console.log("streak before:", JSON.stringify(streak));
-    console.log("streakVal:", streakVal);
 
     setNewStreak(streakVal);
 
@@ -131,7 +114,7 @@ export default function DailyDrill() {
         total_visits: (streak?.total_visits || 0) + 1,
         updated_at: new Date().toISOString(),
       }).eq("user_id", user.id);
-      console.log("update error:", updateError);
+      console.error("update error:", updateError);
     } else {
       const { error: insertError } = await supabase.from("user_streaks").insert({
         user_id: user.id,
@@ -140,7 +123,7 @@ export default function DailyDrill() {
         last_visit: today,
         total_visits: 1,
       });
-      console.log("insert error:", insertError);
+      console.error("insert error:", insertError);
     }
 
     await loadFact(user.id);
