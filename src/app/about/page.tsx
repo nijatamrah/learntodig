@@ -12,7 +12,7 @@ const features = [
   { icon: "📚", text: "Səviyyə və mövzuya görə strukturlaşdırılmış dərslər" },
   { icon: "🎯", text: "Hər dərsin sonunda bilikləri yoxlayan quiz" },
   { icon: "🤖", text: "Mövzu üzrə AI ilə sual-cavab" },
-  { icon: "⚙️", text: "6 simulyator — Well Log, Prosper, Petrel, Eclipse, Drilling, Geologiya" },
+  { icon: "⚙️", text: "Simulyatorlar — Drilling və Well Log hazırdır, Prosper, Petrel, Eclipse və Geologiya tezliklə" },
   { icon: "📂", text: "LAS fayl yükləmə və quyu loq analizi" },
   { icon: "🗺️", text: "Azərbaycan yataqları — Günəşli, Çıraq, Azəri, Şahdəniz" },
   { icon: "🏭", text: "Karyera Xəritəsi — karyera yolları, vəzifələr, maaşlar" },
@@ -113,8 +113,8 @@ export default function AboutPage() {
               🔮 Gələcək perspektivlər
             </h2>
             <p className="text-[13px] font-['Space_Grotesk'] leading-relaxed" style={{ color: "#6B82A0" }}>
-              Yeni mövzular və dərslər davamlı əlavə ediləcək. Gələcəkdə tərəqqi izləmə,
-              liderlik cədvəli və sertifikat sistemi planlaşdırılır.
+              Yeni mövzular, dərslər və qalan simulyatorlar davamlı əlavə ediləcək.
+              Sertifikat sistemi planlaşdırılır.
               Məqsəd — neft-qaz sahəsi üçün tam öyrənmə ekosistemi yaratmaqdır.
             </p>
           </div>

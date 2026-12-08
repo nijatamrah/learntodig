@@ -67,3 +67,25 @@ export async function POST(request: Request, ctx: { params: Promise<{ path: stri
     return NextResponse.json({ detail: "Well Log servisi hazırda əlçatan deyil." }, { status: 502 });
   }
 }
+
+// GET /api/welllog/health — Render (free tier) yatandırsa oyatmaq üçün.
+// WellLogModule açılanda avtomatik çağırılır; giriş tələb etmir və heç bir məlumat qaytarmır.
+export async function GET(_request: Request, ctx: { params: Promise<{ path: string[] }> }) {
+  const { path } = await ctx.params;
+  if (path.join("/") !== "health") {
+    return NextResponse.json({ detail: "Tapılmadı" }, { status: 404 });
+  }
+
+  const apiUrl = process.env.WELLLOG_API_URL;
+  if (!apiUrl) return NextResponse.json({ status: "unconfigured" });
+
+  try {
+    const upstream = await fetch(`${apiUrl.replace(/\/$/, "")}/health`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(55_000),
+    });
+    return NextResponse.json({ status: upstream.ok ? "ok" : "down" });
+  } catch {
+    return NextResponse.json({ status: "waking" });
+  }
+}

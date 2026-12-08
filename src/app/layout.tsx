@@ -4,6 +4,8 @@ import "./globals.css";
 import Navbar from "./components/Navbar";
 import GlossaryWrapper from "./components/GlossaryWrapper";
 import ActivityTracker from "@/components/tracker/ActivityTracker";
+import Footer from "./components/Footer";
+import Script from "next/script";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -26,7 +28,7 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico",
   },
   manifest: "/manifest.json",
-  metadataBase: new URL("https://learntodig.vercel.app"),
+  metadataBase: new URL("https://learntodig.org"),
 };
 
 export default function RootLayout({
@@ -47,6 +49,11 @@ export default function RootLayout({
         <GlossaryWrapper />
         <ActivityTracker />
         <NavContent>{children}</NavContent>
+        <Footer />
+        {/* Vercel Web Analytics (kuki istifadə etmir). Vercel panelində Analytics > Enable edilməlidir. */}
+        {process.env.NODE_ENV === "production" && (
+          <Script src="/_vercel/insights/script.js" strategy="afterInteractive" defer />
+        )}
       </body>
     </html>
   );

@@ -67,7 +67,7 @@ export default function HomePage() {
   }, []);
 
   return (
-    <main className="bg-[#080C18] text-[#F0F4FF] overflow-x-hidden">
+    <main className="-mt-16 bg-[#080C18] text-[#F0F4FF] overflow-x-hidden">
 
       {/* HERO */}
       <section className="relative min-h-screen flex flex-col items-center justify-center text-center px-6 overflow-hidden">

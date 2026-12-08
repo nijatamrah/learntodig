@@ -21,8 +21,8 @@ export default function RegisterPage() {
     setError(null)
     setLoading(true)
  
-    if (password.length < 6) {
-      setError('Şifrə ən azı 6 simvol olmalıdır')
+    if (password.length < 8) {
+      setError('Şifrə ən azı 8 simvol olmalıdır')
       setLoading(false)
       return
     }
@@ -119,11 +119,11 @@ export default function RegisterPage() {
               id="password"
               type="password"
               required
-              minLength={6}
+              minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-zinc-100 placeholder-zinc-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"
-              placeholder="ən azı 6 simvol"
+              placeholder="ən azı 8 simvol"
             />
           </div>
  
@@ -138,6 +138,14 @@ export default function RegisterPage() {
           >
             {loading ? 'Yaradılır...' : 'Hesab yarat'}
           </button>
+
+          <p className="text-center text-xs text-zinc-500">
+            Hesab yaratmaqla{' '}
+            <Link href="/privacy" className="underline hover:text-zinc-300">Gizlilik siyasəti</Link>{' '}
+            və{' '}
+            <Link href="/terms" className="underline hover:text-zinc-300">İstifadə qaydaları</Link>{' '}
+            ilə razılaşırsınız.
+          </p>
         </form>
  
         <p className="mt-6 text-center text-sm text-zinc-400">
