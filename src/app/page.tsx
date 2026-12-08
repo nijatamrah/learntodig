@@ -70,26 +70,136 @@ function curvePath(fn: (d: number) => number, x0: number, w: number, steps = 90,
 const shaleness = (t: number) => 0.5 + 0.28 * Math.sin(t * 17) + 0.16 * Math.sin(t * 41 + 1) + (t > 0.42 && t < 0.62 ? -0.3 : 0) + (t > 0.78 && t < 0.88 ? -0.22 : 0);
 
 function WellLogMock() {
-  const gr = curvePath(shaleness, 14, 130);
-  const res = curvePath((t) => 0.25 + 0.5 * (1 - shaleness(t)) ** 1.5 + 0.06 * Math.sin(t * 33), 162, 130);
-  const den = curvePath((t) => 0.55 - 0.25 * (1 - shaleness(t)) + 0.05 * Math.sin(t * 29 + 2), 310, 130);
-  const neu = curvePath((t) => 0.42 + 0.3 * shaleness(t) - 0.12 + 0.05 * Math.sin(t * 23), 310, 130);
+  const gr = curvePath(shaleness, 14, 70);
+  const res = curvePath((t) => 0.25 + 0.5 * (1 - shaleness(t)) ** 1.5 + 0.06 * Math.sin(t * 33), 106, 70);
+  const den = curvePath((t) => 0.55 - 0.25 * (1 - shaleness(t)) + 0.05 * Math.sin(t * 29 + 2), 198, 70);
+  const neu = curvePath((t) => 0.42 + 0.3 * shaleness(t) - 0.12 + 0.05 * Math.sin(t * 23), 198, 70);
   return (
-    <svg viewBox="0 0 454 330" className="h-full w-full" role="img" aria-label="Nümunə well log qrafiki: GR, rezistivlik, sıxlıq və neytron əyriləri">
+    <svg viewBox="0 0 290 330" className="h-full w-full" role="img" aria-label="Nümunə well log qrafiki: GR, rezistivlik, sıxlıq və neytron əyriləri">
       {[0, 1, 2].map((i) => (
         <g key={i}>
-          <rect x={14 + i * 148} y={14} width={130} height={300} fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.1)" />
-          {[1, 2, 3].map((k) => <line key={k} x1={14 + i * 148 + (130 / 4) * k} x2={14 + i * 148 + (130 / 4) * k} y1={14} y2={314} stroke="rgba(255,255,255,0.05)" />)}
+          <rect x={14 + i * 92} y={14} width={70} height={300} fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.1)" />
+          {[1, 2, 3].map((k) => <line key={k} x1={14 + i * 92 + (70 / 4) * k} x2={14 + i * 92 + (70 / 4) * k} y1={14} y2={314} stroke="rgba(255,255,255,0.05)" />)}
         </g>
       ))}
-      {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => <line key={k} x1={14} x2={440} y1={14 + k * 30} y2={14 + k * 30} stroke="rgba(255,255,255,0.05)" />)}
+      {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => <line key={k} x1={14} x2={268} y1={14 + k * 30} y2={14 + k * 30} stroke="rgba(255,255,255,0.05)" />)}
       <path d={gr} fill="none" stroke="#34D399" strokeWidth={1.8} strokeLinejoin="round" />
       <path d={res} fill="none" stroke="#F87171" strokeWidth={1.8} strokeLinejoin="round" />
       <path d={den} fill="none" stroke="#00D4FF" strokeWidth={1.8} strokeLinejoin="round" />
       <path d={neu} fill="none" stroke="#FBBF24" strokeWidth={1.8} strokeDasharray="4 3" strokeLinejoin="round" />
-      <text x={79} y={10} textAnchor="middle" fontSize="8" fill="#34D399" fontFamily="Space Grotesk">GR</text>
-      <text x={227} y={10} textAnchor="middle" fontSize="8" fill="#F87171" fontFamily="Space Grotesk">RES</text>
-      <text x={375} y={10} textAnchor="middle" fontSize="8" fill="#00D4FF" fontFamily="Space Grotesk">RHOB / NPHI</text>
+      <text x={49} y={10} textAnchor="middle" fontSize="8.5" fill="#34D399" fontFamily="Space Grotesk">GR</text>
+      <text x={141} y={10} textAnchor="middle" fontSize="8.5" fill="#F87171" fontFamily="Space Grotesk">RES</text>
+      <text x={233} y={10} textAnchor="middle" fontSize="8.5" fill="#00D4FF" fontFamily="Space Grotesk">RHOB</text>
+    </svg>
+  );
+}
+
+/** Drilling modulunun sxemi: rig, casing proqramı, bur kəməri, palçıq dövranı (animasiyalı). */
+function DrillingMock() {
+  const CX = 145;
+  // [üst, alt, xarici en] — casing sütunları
+  const strings = [
+    { top: 62, bot: 100, w: 60, name: "Conductor 20″", ly: 84 },
+    { top: 62, bot: 160, w: 46, name: "Surface 13⅜″", ly: 134 },
+    { top: 62, bot: 230, w: 34, name: "Intermediate 9⅝″", ly: 200 },
+  ];
+  const layers = [
+    { y: 62, h: 52, c: "#8B6F47", n: "Gil" },
+    { y: 114, h: 62, c: "#A78BFA", n: "Qumdaşı" },
+    { y: 176, h: 66, c: "#60A5FA", n: "Əhəngdaşı" },
+    { y: 242, h: 78, c: "#34D399", n: "Rezervuar" },
+  ];
+  const truss = [0, 1, 2, 3, 4].map((k) => {
+    const y1 = 14 + k * 9.6;
+    const y2 = 14 + (k + 1) * 9.6;
+    const half = (y: number) => 7 + ((y - 10) / 52) * 31;
+    return { y1, y2, a: half(y1), b: half(y2) };
+  });
+  return (
+    <svg viewBox="0 0 290 330" className="h-full w-full" role="img" aria-label="Drilling modulundan quyu sxemi: qazma qurğusu, casing sütunları, bur kəməri və palçıq dövranı">
+      <defs>
+        <pattern id="ldCement" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="5" height="5" fill="#1B2438" />
+          <line x1="0" y1="0" x2="0" y2="5" stroke="#4B5B7C" strokeWidth="1.4" />
+        </pattern>
+      </defs>
+
+      {/* formasiyalar */}
+      {layers.map((l) => (
+        <g key={l.n}>
+          <rect x={0} y={l.y} width={290} height={l.h} fill={l.c} opacity={0.13} />
+          <line x1={0} x2={290} y1={l.y} y2={l.y} stroke={l.c} opacity={0.35} strokeWidth={0.8} />
+          <text x={8} y={l.y + 12} fontSize="7.5" fill={l.c} opacity={0.85} fontFamily="Space Grotesk">{l.n}</text>
+        </g>
+      ))}
+      <line x1={0} x2={290} y1={62} y2={62} stroke="rgba(255,255,255,0.35)" strokeWidth={1.2} />
+
+      {/* derrick */}
+      <g stroke="rgba(255,255,255,0.45)" strokeWidth={1} fill="none">
+        <line x1={CX - 7} y1={10} x2={CX - 38} y2={62} />
+        <line x1={CX + 7} y1={10} x2={CX + 38} y2={62} />
+        {truss.map((t, i) => (
+          <g key={i} strokeWidth={0.7} opacity={0.7}>
+            <line x1={CX - t.a} y1={t.y1} x2={CX + t.b} y2={t.y2} />
+            <line x1={CX + t.a} y1={t.y1} x2={CX - t.b} y2={t.y2} />
+            <line x1={CX - t.b} y1={t.y2} x2={CX + t.b} y2={t.y2} />
+          </g>
+        ))}
+      </g>
+      <rect x={CX - 12} y={6} width={24} height={6} rx={1.5} fill="#FBBF24" />
+      <line x1={CX - 4} y1={12} x2={CX - 4} y2={30} stroke="#C8D4E8" strokeWidth={0.8} />
+      <line x1={CX + 4} y1={12} x2={CX + 4} y2={30} stroke="#C8D4E8" strokeWidth={0.8} />
+      <rect x={CX - 8} y={30} width={16} height={10} rx={2} fill="#FF6B2B" />
+      <rect x={CX - 50} y={58} width={100} height={4} fill="#3A4766" />
+
+      {/* palçıq çəni + flowline */}
+      <rect x={14} y={46} width={44} height={16} rx={2} fill="#00D4FF" opacity={0.18} stroke="#00D4FF" strokeOpacity={0.6} strokeWidth={0.8} />
+      <text x={36} y={42} textAnchor="middle" fontSize="7.5" fill="#00D4FF" fontFamily="Space Grotesk">Mud pit</text>
+      <path d={`M${CX + 9} 52 L${CX + 9} 50 L72 50 L72 54 L58 54`} fill="none" stroke="#00D4FF" strokeWidth={1.4} className="ld-flow" opacity={0.9} />
+
+      {/* casing sütunları */}
+      {strings.map((st) => (
+        <g key={st.name}>
+          <rect x={CX - (st.w + 10) / 2} y={st.top} width={st.w + 10} height={st.bot - st.top} fill="url(#ldCement)" />
+          <rect x={CX - st.w / 2} y={st.top} width={st.w} height={st.bot - st.top} fill="#9AA7C0" />
+          <rect x={CX - st.w / 2 + 3} y={st.top} width={st.w - 6} height={st.bot - st.top} fill="#0A0F1E" />
+          <rect x={CX - st.w / 2 - 2} y={st.bot - 3} width={st.w + 4} height={3.5} rx={1} fill="#FBBF24" />
+        </g>
+      ))}
+      {/* açıq quyu */}
+      <rect x={CX - 11} y={230} width={22} height={82} fill="#0A0F1E" stroke="#4B5B7C" strokeWidth={1.2} />
+
+      {/* BOP */}
+      <rect x={CX - 13} y={46} width={26} height={12} rx={2} fill="#F87171" opacity={0.85} />
+      <rect x={CX - 18} y={50} width={36} height={4} rx={1} fill="#F87171" opacity={0.6} />
+
+      {/* palçığın dövranı: borunun içi ↓, annulus ↑ */}
+      <path d={`M${CX} 44 L${CX} 306`} stroke="#00D4FF" strokeWidth={1.6} fill="none" className="ld-flow" />
+      <path d={`M${CX - 8} 308 L${CX - 8} 66`} stroke="#FF8F5C" strokeWidth={1.4} fill="none" className="ld-flow" />
+      <path d={`M${CX + 8} 308 L${CX + 8} 66`} stroke="#FF8F5C" strokeWidth={1.4} fill="none" className="ld-flow" />
+
+      {/* bur kəməri */}
+      <rect x={CX - 2.5} y={40} width={5} height={222} fill="#C8D4E8" opacity={0.55} />
+      <rect x={CX - 5} y={262} width={10} height={38} rx={1.5} fill="#FF6B2B" />
+      <polygon points={`${CX - 8},300 ${CX + 8},300 ${CX + 5},311 ${CX - 5},311`} fill="#FBBF24" />
+      <path d={`M${CX - 4} 300 L${CX - 3} 311 M${CX} 300 L${CX} 311 M${CX + 4} 300 L${CX + 3} 311`} stroke="#0A0F1E" strokeWidth={0.8} />
+
+      {/* etiketlər */}
+      <g fontFamily="Space Grotesk" fontSize="8" fill="rgba(255,255,255,0.7)">
+        {strings.map((st) => (
+          <g key={st.name}>
+            <line x1={CX + st.w / 2 + 5} y1={st.ly} x2={200} y2={st.ly} stroke="rgba(255,255,255,0.3)" strokeWidth={0.7} />
+            <circle cx={CX + st.w / 2 + 5} cy={st.ly} r={1.6} fill="#FBBF24" />
+            <text x={203} y={st.ly + 2.8}>{st.name}</text>
+          </g>
+        ))}
+        <line x1={CX + 6} y1={281} x2={200} y2={281} stroke="rgba(255,255,255,0.3)" strokeWidth={0.7} />
+        <circle cx={CX + 6} cy={281} r={1.6} fill="#FF6B2B" />
+        <text x={203} y={283.8}>BHA</text>
+        <line x1={CX + 8} y1={306} x2={200} y2={306} stroke="rgba(255,255,255,0.3)" strokeWidth={0.7} />
+        <circle cx={CX + 8} cy={306} r={1.6} fill="#FBBF24" />
+        <text x={203} y={308.8}>Bit 8½″</text>
+      </g>
     </svg>
   );
 }
@@ -163,13 +273,13 @@ export default function HomePage() {
       <section className="relative isolate overflow-hidden pb-20 pt-32 sm:pt-36 lg:pb-28">
         <div className="ld-aurora absolute inset-0 -z-10" />
         <div className="ld-grid absolute inset-0 -z-10" />
-        <div className="mx-auto grid max-w-[1120px] items-center gap-14 px-5 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="mx-auto grid max-w-[1120px] items-center gap-12 px-5 lg:grid-cols-[1fr_1.08fr]">
           <div>
             <div className="ld-fade-up mb-7 inline-flex items-center gap-2 rounded-full border border-[#FF6B2B]/25 bg-[#FF6B2B]/[0.08] px-4 py-1.5">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#FF6B2B]" />
               <span className="ld-heading text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FF6B2B]">Petroleum Engineering · Azərbaycan</span>
             </div>
-            <h1 className="ld-fade-up text-[clamp(2.6rem,5.2vw,4.1rem)] font-bold leading-[1.04]" style={{ animationDelay: "80ms" }}>
+            <h1 className="ld-fade-up text-[clamp(2.5rem,4.6vw,3.7rem)] font-bold leading-[1.04]" style={{ animationDelay: "80ms" }}>
               Neft-qaz sənayesini<br /><span className="ld-gradient-text">içəridən öyrən.</span>
             </h1>
             <p className="ld-fade-up mt-6 max-w-[520px] text-[clamp(1rem,1.8vw,1.15rem)] leading-relaxed text-[#8A9BBD]" style={{ animationDelay: "160ms" }}>
@@ -193,29 +303,48 @@ export default function HomePage() {
             </dl>
           </div>
 
-          {/* hero vizualı */}
-          <div className="ld-fade-up relative mx-auto w-full max-w-[470px]" style={{ animationDelay: "200ms" }}>
-            <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(ellipse_at_center,rgba(255,107,43,0.18),transparent_65%)]" />
-            <div className="ld-glass ld-float overflow-hidden rounded-2xl">
-              <div className="flex items-center gap-2 border-b border-white/[0.06] px-4 py-3">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#F87171]/70" /><span className="h-2.5 w-2.5 rounded-full bg-[#FBBF24]/70" /><span className="h-2.5 w-2.5 rounded-full bg-[#34D399]/70" />
-                <span className="ld-heading ml-2 text-[12px] font-semibold text-white/55">Well Log · interaktiv modul</span>
+          {/* hero vizualı: Well Log + Drilling sxemi */}
+          <div className="ld-fade-up relative mx-auto w-full max-w-[600px]" style={{ animationDelay: "200ms" }}>
+            <div className="absolute -inset-8 -z-10 rounded-[2rem] bg-[radial-gradient(ellipse_at_center,rgba(255,107,43,0.18),transparent_65%)]" />
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+              <div className="ld-glass ld-float overflow-hidden rounded-2xl sm:mt-14">
+                <div className="flex items-center gap-2 border-b border-white/[0.06] px-3.5 py-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#F87171]/70" /><span className="h-2.5 w-2.5 rounded-full bg-[#FBBF24]/70" /><span className="h-2.5 w-2.5 rounded-full bg-[#34D399]/70" />
+                  <span className="ld-heading ml-1.5 truncate text-[11.5px] font-semibold text-white/55">Well Log · interaktiv</span>
+                </div>
+                <div className="h-[250px] p-2.5"><WellLogMock /></div>
+                <div className="grid grid-cols-3 divide-x divide-white/[0.06] border-t border-white/[0.06] text-center">
+                  {[{ k: "Vsh", v: "0.24", c: "#34D399" }, { k: "φeff", v: "18%", c: "#00D4FF" }, { k: "Sw", v: "0.37", c: "#FBBF24" }].map((m) => (
+                    <div key={m.k} className="py-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-white/35">{m.k}</p>
+                      <p className="ld-heading text-[14px] font-bold" style={{ color: m.c }}>{m.v}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="h-[290px] p-3"><WellLogMock /></div>
-              <div className="grid grid-cols-3 divide-x divide-white/[0.06] border-t border-white/[0.06] text-center">
-                {[{ k: "Vsh", v: "0.24", c: "#34D399" }, { k: "φeff", v: "18%", c: "#00D4FF" }, { k: "Sw", v: "0.37", c: "#FBBF24" }].map((s) => (
-                  <div key={s.k} className="py-3">
-                    <p className="text-[10.5px] uppercase tracking-wider text-white/35">{s.k}</p>
-                    <p className="ld-heading text-[15px] font-bold" style={{ color: s.c }}>{s.v}</p>
-                  </div>
-                ))}
+
+              <div className="ld-glass overflow-hidden rounded-2xl" style={{ animation: "ld-float 7s ease-in-out infinite", animationDelay: "-3s" }}>
+                <div className="flex items-center gap-2 border-b border-white/[0.06] px-3.5 py-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#F87171]/70" /><span className="h-2.5 w-2.5 rounded-full bg-[#FBBF24]/70" /><span className="h-2.5 w-2.5 rounded-full bg-[#34D399]/70" />
+                  <span className="ld-heading ml-1.5 truncate text-[11.5px] font-semibold text-white/55">Drilling · quyu sxemi</span>
+                </div>
+                <div className="h-[290px] p-2.5"><DrillingMock /></div>
+                <div className="grid grid-cols-3 divide-x divide-white/[0.06] border-t border-white/[0.06] text-center">
+                  {[{ k: "Dərinlik", v: "3 450 m", c: "#FF6B2B" }, { k: "Mud", v: "1.25 sg", c: "#00D4FF" }, { k: "ROP", v: "24 m/s", c: "#34D399" }].map((m) => (
+                    <div key={m.k} className="py-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-white/35">{m.k}</p>
+                      <p className="ld-heading text-[14px] font-bold" style={{ color: m.c }}>{m.v}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-            <div className="ld-glass absolute -bottom-5 -left-6 hidden items-center gap-2.5 rounded-xl px-3.5 py-2.5 sm:flex" style={{ animation: "ld-float 7s ease-in-out infinite", animationDelay: "-2s" }}>
+
+            <div className="ld-glass absolute -bottom-14 left-0 hidden items-center gap-2.5 rounded-xl px-3.5 py-2.5 sm:flex" style={{ animation: "ld-float 7s ease-in-out infinite", animationDelay: "-2s" }}>
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#00D4FF]/15 text-[#00D4FF]"><Bot size={17} /></div>
               <div><p className="text-[11px] text-white/40">AI köməkçi</p><p className="text-[12.5px] font-semibold">Archie tənliyini izah edim?</p></div>
             </div>
-            <div className="ld-glass absolute -right-3 top-8 hidden items-center gap-2 rounded-xl px-3.5 py-2.5 sm:flex" style={{ animation: "ld-float 8s ease-in-out infinite", animationDelay: "-4s" }}>
+            <div className="ld-glass absolute left-2 top-1 hidden items-center gap-2 rounded-xl px-3.5 py-2.5 sm:flex" style={{ animation: "ld-float 8s ease-in-out infinite", animationDelay: "-4s" }}>
               <Sparkles size={16} className="text-[#FBBF24]" />
               <p className="text-[12.5px] font-semibold">Quiz 8/10</p>
             </div>

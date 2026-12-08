@@ -200,7 +200,11 @@ body {
 .ld-float { animation: ld-float 6s ease-in-out infinite; }
 .ld-flash { animation: ld-flash 1.4s ease-out; }
 
+@keyframes ld-flow { to { stroke-dashoffset: -16; } }
+.ld-flow { stroke-dasharray: 3 5; animation: ld-flow 0.9s linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
+  .ld-flow { animation: none !important; }
   .ld-fade-up, .ld-pop, .ld-float, .ld-flash { animation: none !important; }
   .ld-card-hover:hover { transform: none; }
 }
