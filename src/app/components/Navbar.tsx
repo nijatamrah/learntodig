@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/client";
+import { useUnreadTotal } from "@/lib/chat/hooks";
+import { useOnlineUsers } from "@/lib/chat/online";
 import {
   LayoutGrid,
   BookOpen,
@@ -130,6 +132,17 @@ function NavbarInner() {
     return () => subscription.unsubscribe();
   }, [supabase]);
  
+  // Oxunmamış mesaj sayı + sayt boyu "online" statusu (yalnız giriş etmiş istifadəçi üçün)
+  const unread = useUnreadTotal(supabase, user?.id ?? null);
+  useOnlineUsers(supabase, user?.id ?? null);
+
+  const badge = (n: number) =>
+    n > 0 ? (
+      <span className="ml-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#FF6B2B] px-1 text-[10px] font-bold leading-none text-white">
+        {n > 99 ? "99+" : n}
+      </span>
+    ) : null;
+
   async function handleSignOut() {
     await supabase.auth.signOut();
     setMobileOpen(false);
@@ -191,6 +204,7 @@ function NavbarInner() {
                     }
                   />
                   {group.label}
+                  {group.label === "Networking" && !isOpen && badge(unread)}
                   <ChevronDown
                     size={13}
                     className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
@@ -225,6 +239,7 @@ function NavbarInner() {
                             className={active ? "text-[#FF6B2B]" : "text-white/[0.45]"}
                           />
                           {item.label}
+                          {item.href === "/messages" && badge(unread)}
                         </Link>
                       );
                     })}
@@ -349,6 +364,7 @@ function NavbarInner() {
                       className={groupActive ? "text-[#FF6B2B]" : "text-white/[0.45]"}
                     />
                     {group.label}
+                    {group.label === "Networking" && badge(unread)}
                   </span>
                   <ChevronDown
                     size={15}
@@ -374,6 +390,7 @@ function NavbarInner() {
                             className={active ? "text-[#FF6B2B]" : "text-white/[0.4]"}
                           />
                           {item.label}
+                          {item.href === "/messages" && badge(unread)}
                         </Link>
                       );
                     })}
