@@ -125,7 +125,7 @@ export function useUnreadTotal(supabase: SupabaseClient, myId: string | null) {
     };
     load();
     const ch = supabase
-      .channel(`unread-${myId}`)
+      .channel(`unread-${myId}-${Math.random().toString(36).slice(2, 10)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, load)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, load)
       .subscribe();

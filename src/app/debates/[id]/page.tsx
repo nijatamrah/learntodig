@@ -111,7 +111,7 @@ export default function DebateRoomPage() {
   useEffect(() => {
     if (!isMember) return;
     const channel = supabase
-      .channel(`debate-${roomId}`)
+      .channel(`debate-${roomId}-${Math.random().toString(36).slice(2, 8)}`)
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "debate_messages", filter: `room_id=eq.${roomId}` },

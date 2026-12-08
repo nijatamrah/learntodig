@@ -118,7 +118,7 @@ export default function MessagesPage() {
       timer = setTimeout(() => load(myId), 300);
     };
     const ch = supabase
-      .channel(`inbox-${myId}`)
+      .channel(`inbox-${myId}-${Math.random().toString(36).slice(2, 8)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, refresh)
       .subscribe();
