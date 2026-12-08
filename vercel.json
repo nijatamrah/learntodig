@@ -11,10 +11,6 @@
   },
   "crons": [
     {
-      "path": "/api/cron/generate-facts",
-      "schedule": "0 0 1 * *"
-    },
-    {
       "path": "/api/keepalive",
       "schedule": "0 6 * * 1"
     }
