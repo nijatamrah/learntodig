@@ -1,286 +1,427 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { moduleCounts } from "@/lib/modules/registry";
 import { useRouter } from "next/navigation";
+import {
+  ArrowRight, Bot, BookOpen, Briefcase, CheckCheck, Gamepad2, Layers, Map as MapIcon,
+  MessagesSquare, Newspaper, Sparkles, Wrench, BookText, Menu, X, ImageIcon, Users,
+} from "lucide-react";
+import { moduleCounts } from "@/lib/modules/registry";
 import { createClient } from "@/utils/supabase/client";
 
+/* ───────────── kiçik köməkçilər ───────────── */
+
+function Reveal({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") { setShown(true); return; }
+    const io = new IntersectionObserver(
+      (entries) => { if (entries[0].isIntersecting) { setShown(true); io.disconnect(); } },
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      className={`transition-all duration-700 ease-out motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none ${shown ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"} ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Logo({ size = 30 }: { size?: number }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width={size} height={size} aria-hidden="true">
+      <defs>
+        <linearGradient id="lpGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FF6B2B" />
+          <stop offset="100%" stopColor="#FF8F5C" />
+        </linearGradient>
+      </defs>
+      <polygon points="100,18 68,105 132,105" fill="url(#lpGrad)" opacity="0.95" />
+      <polygon points="68,105 28,175 100,128" fill="url(#lpGrad)" opacity="0.8" />
+      <polygon points="132,105 100,128 172,175" fill="url(#lpGrad)" opacity="0.8" />
+      <polygon points="100,128 68,105 100,92 132,105" fill="#0A0F1E" />
+      <text x="96" y="90" fontFamily="'Arial Black', Arial, sans-serif" fontWeight="900" fontSize="36" fill="#FFFFFF" textAnchor="middle" dominantBaseline="middle">L</text>
+      <text x="100" y="150" fontFamily="'Arial Black', Arial, sans-serif" fontWeight="900" fontSize="28" fill="#FF6B2B" textAnchor="middle" dominantBaseline="middle">D</text>
+    </svg>
+  );
+}
+
+/** Well-log qrafiki üçün deterministik əyrilər (SSR/CSR eyni nəticə verir). */
+function curvePath(fn: (d: number) => number, x0: number, w: number, steps = 90, h = 300, top = 14): string {
+  let d = "";
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = x0 + Math.min(1, Math.max(0, fn(t))) * w;
+    const y = top + t * h;
+    d += `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)} `;
+  }
+  return d;
+}
+const shaleness = (t: number) => 0.5 + 0.28 * Math.sin(t * 17) + 0.16 * Math.sin(t * 41 + 1) + (t > 0.42 && t < 0.62 ? -0.3 : 0) + (t > 0.78 && t < 0.88 ? -0.22 : 0);
+
+function WellLogMock() {
+  const gr = curvePath(shaleness, 14, 130);
+  const res = curvePath((t) => 0.25 + 0.5 * (1 - shaleness(t)) ** 1.5 + 0.06 * Math.sin(t * 33), 162, 130);
+  const den = curvePath((t) => 0.55 - 0.25 * (1 - shaleness(t)) + 0.05 * Math.sin(t * 29 + 2), 310, 130);
+  const neu = curvePath((t) => 0.42 + 0.3 * shaleness(t) - 0.12 + 0.05 * Math.sin(t * 23), 310, 130);
+  return (
+    <svg viewBox="0 0 454 330" className="h-full w-full" role="img" aria-label="Nümunə well log qrafiki: GR, rezistivlik, sıxlıq və neytron əyriləri">
+      {[0, 1, 2].map((i) => (
+        <g key={i}>
+          <rect x={14 + i * 148} y={14} width={130} height={300} fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.1)" />
+          {[1, 2, 3].map((k) => <line key={k} x1={14 + i * 148 + (130 / 4) * k} x2={14 + i * 148 + (130 / 4) * k} y1={14} y2={314} stroke="rgba(255,255,255,0.05)" />)}
+        </g>
+      ))}
+      {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => <line key={k} x1={14} x2={440} y1={14 + k * 30} y2={14 + k * 30} stroke="rgba(255,255,255,0.05)" />)}
+      <path d={gr} fill="none" stroke="#34D399" strokeWidth={1.8} strokeLinejoin="round" />
+      <path d={res} fill="none" stroke="#F87171" strokeWidth={1.8} strokeLinejoin="round" />
+      <path d={den} fill="none" stroke="#00D4FF" strokeWidth={1.8} strokeLinejoin="round" />
+      <path d={neu} fill="none" stroke="#FBBF24" strokeWidth={1.8} strokeDasharray="4 3" strokeLinejoin="round" />
+      <text x={79} y={10} textAnchor="middle" fontSize="8" fill="#34D399" fontFamily="Space Grotesk">GR</text>
+      <text x={227} y={10} textAnchor="middle" fontSize="8" fill="#F87171" fontFamily="Space Grotesk">RES</text>
+      <text x={375} y={10} textAnchor="middle" fontSize="8" fill="#00D4FF" fontFamily="Space Grotesk">RHOB / NPHI</text>
+    </svg>
+  );
+}
+
+const NAV = [
+  { href: "#yol", label: "Necə işləyir" },
+  { href: "#imkanlar", label: "İmkanlar" },
+  { href: "#icma", label: "İcma" },
+  { href: "#karyera", label: "Karyera" },
+];
+
+/* ───────────── səhifə ───────────── */
+
 export default function HomePage() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animRef = useRef<number>(0);
   const router = useRouter();
   const supabase = createClient();
+  const [menu, setMenu] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (user) router.push("/dashboard");
     });
-  }, []);
+  }, [supabase, router]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    let t = 0;
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const W = canvas.width;
-      const H = canvas.height;
-
-      ctx.beginPath();
-      ctx.strokeStyle = "rgba(255,107,43,0.2)";
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i <= W; i += 2) {
-        const y = H * 0.52 + Math.sin(i * 0.012 + t) * 60 + Math.sin(i * 0.027 + t * 1.3) * 25 + Math.sin(i * 0.005 + t * 0.6) * 40;
-        i === 0 ? ctx.moveTo(i, y) : ctx.lineTo(i, y);
-      }
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.strokeStyle = "rgba(0,212,255,0.15)";
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i <= W; i += 2) {
-        const y = H * 0.58 + Math.sin(i * 0.009 + t * 0.7 + 2) * 45 + Math.sin(i * 0.02 + t * 1.1) * 20;
-        i === 0 ? ctx.moveTo(i, y) : ctx.lineTo(i, y);
-      }
-      ctx.stroke();
-
-      t += 0.012;
-      animRef.current = requestAnimationFrame(draw);
-    };
-
-    animRef.current = requestAnimationFrame(draw);
-    return () => {
-      cancelAnimationFrame(animRef.current);
-      window.removeEventListener("resize", resize);
-    };
+    const on = () => setScrolled(window.scrollY > 12);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
   }, []);
 
+  const mods = moduleCounts();
+
   return (
-    <main className="-mt-16 bg-[#080C18] text-[#F0F4FF] overflow-x-hidden">
-
-      {/* HERO */}
-      <section className="relative min-h-screen flex flex-col items-center justify-center text-center px-6 overflow-hidden">
-        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
-        <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(ellipse 80% 60% at 50% 55%, rgba(255,107,43,0.06) 0%, transparent 70%)" }} />
-        <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(ellipse 100% 100% at 50% 50%, transparent 35%, #080C18 100%)" }} />
-
-        <div className="relative z-10 max-w-[680px]">
-          <div className="inline-flex items-center gap-2 border border-[rgba(255,107,43,0.25)] rounded-full px-4 py-1.5 mb-8" style={{ background: "rgba(255,107,43,0.08)" }}>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B2B] animate-pulse" />
-            <span className="text-[#FF6B2B] text-[11px] font-semibold tracking-[0.12em] uppercase font-['Space_Grotesk']">
-              Petroleum Engineering · Azərbaycan
-            </span>
-          </div>
-
-          <h1 className="font-['Space_Grotesk'] text-[clamp(2.8rem,7vw,5rem)] font-bold leading-[1.06] tracking-tight mb-6">
-            Neft-qaz sənayesini<br />
-            <span className="text-[#FF6B2B]">içəridən öyrən.</span>
-          </h1>
-
-          <p className="text-[#6B7DA3] text-[clamp(1rem,2vw,1.15rem)] leading-relaxed max-w-[520px] mx-auto mb-10">
-            Tələbəsən, mühəndissən, ya sadəcə maraqlanırsan — bu sahənin nədən ibarət olduğunu, karyera yollarını, real alətləri və simulyatorları bir yerdə tap.
-          </p>
-
-          <div className="flex gap-3 flex-wrap justify-center">
-            <Link href="/register">
-              <button className="bg-[#FF6B2B] text-white px-9 py-3.5 rounded-xl font-['Space_Grotesk'] font-bold text-[15px] hover:-translate-y-0.5 hover:shadow-[0_8px_32px_rgba(255,107,43,0.35)] transition-all">
-                Qazmağa başla →
-              </button>
-            </Link>
-            <Link href="/learn/well-log">
-              <button className="text-[#F0F4FF] border border-[rgba(255,255,255,0.12)] px-9 py-3.5 rounded-xl font-['Space_Grotesk'] font-medium text-[15px] hover:border-[rgba(255,255,255,0.28)] transition-all" style={{ background: "rgba(255,255,255,0.04)" }}>
-                Demo gör
-              </button>
-            </Link>
-          </div>
-
-          <div className="flex gap-10 flex-wrap justify-center mt-14">
-            {[
-              { num: String(moduleCounts().available), label: "Aktiv praktika modulu" },
-              { num: "5", label: "Dərs bloku" },
-              { num: "100+", label: "Quiz sualı" },
-              { num: "AI", label: "Hər dərsdə" },
-            ].map((s) => (
-              <div key={s.label} className="text-center">
-                <div className="font-['Space_Grotesk'] text-[1.8rem] font-bold text-[#00D4FF] leading-none">{s.num}</div>
-                <div className="text-[11px] text-[#3D4F6A] mt-1.5 uppercase tracking-wider">{s.label}</div>
-              </div>
+    <main className="ld-page -mt-16 overflow-x-hidden">
+      {/* ───── HEADER (giriş etməyənlər üçün) ───── */}
+      <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${scrolled || menu ? "border-b border-white/[0.07] bg-[#080C18]/85 backdrop-blur-xl" : "border-b border-transparent"}`}>
+        <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5">
+          <Link href="/" className="flex items-center gap-2.5">
+            <Logo size={32} />
+            <span className="ld-heading text-[1.1rem] font-bold tracking-tight">Learn<span className="text-[#FF6B2B]">to</span>Dig</span>
+          </Link>
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Əsas menyu">
+            {NAV.map((n) => (
+              <a key={n.href} href={n.href} className="rounded-lg px-3.5 py-2 text-[13.5px] font-medium text-white/60 transition-colors hover:text-white">{n.label}</a>
             ))}
+          </nav>
+          <div className="hidden items-center gap-3 md:flex">
+            <Link href="/login" className="px-3 py-2 text-[13.5px] font-medium text-white/65 transition-colors hover:text-white">Daxil ol</Link>
+            <Link href="/register" className="ld-btn ld-btn-primary px-4 py-2 text-[13.5px]">Qeydiyyat</Link>
           </div>
+          <button className="-mr-2 p-2 md:hidden" onClick={() => setMenu((v) => !v)} aria-label="Menyu" aria-expanded={menu}>
+            {menu ? <X size={22} /> : <Menu size={22} />}
+          </button>
         </div>
-
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 opacity-25">
-          <span className="text-[10px] text-white uppercase tracking-widest">Scroll</span>
-          <svg className="w-4 h-4 text-white animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 9l-7 7-7-7" />
-          </svg>
-        </div>
-      </section>
-
-      {/* PROBLEM */}
-      <section className="max-w-[900px] mx-auto px-6 py-28 text-center">
-        <p className="text-[11px] font-semibold tracking-[0.15em] uppercase text-[#FF6B2B] font-['Space_Grotesk'] mb-5">Məsələ nədir?</p>
-        <h2 className="font-['Space_Grotesk'] text-[clamp(1.8rem,4vw,2.8rem)] font-bold leading-[1.15] mb-6 text-[#F0F4FF]">
-          &ldquo;Petroleum Engineering&rdquo; deyəndə<br />
-          <span className="text-[#6B7DA3]">nə başa düşürsən?</span>
-        </h2>
-        <p className="text-[#5A6A8A] text-[1.05rem] leading-relaxed max-w-[600px] mx-auto mb-14">
-          Çoxu bilir ki, neft çıxarılır. Amma quyu necə qazılır, log nədir, rezervuar necə modelləşdirilir, mühəndis gündə nə edir — bunları öyrənmək üçün real bir yer yox idi. İndi var.
-        </p>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[
-            { icon: "📚", title: "Kitablar sıxıcıdır", desc: "500 səhifəlik nəzəriyyə, sıfır praktika. Oxuyursan, anlayırsan ki başa düşməmisən." },
-            { icon: "🎬", title: "YouTube çatışmır", desc: "Pərakəndə videolar, Azərbaycan konteksti yox, ardıcıllıq yox." },
-            { icon: "🏢", title: "Şirkətlər tələb edir", desc: "Real alətlərə — Petrel, Eclipse, LAS analizi — yalnız işə girəndən sonra çıxış var." },
-          ].map((item) => (
-            <div key={item.title} className="rounded-2xl border border-[rgba(255,255,255,0.06)] p-6 text-left" style={{ background: "#0D1220" }}>
-              <div className="text-2xl mb-4">{item.icon}</div>
-              <h3 className="font-['Space_Grotesk'] font-semibold text-[0.95rem] text-[#F0F4FF] mb-2">{item.title}</h3>
-              <p className="text-[0.83rem] text-[#4A5A72] leading-relaxed">{item.desc}</p>
+        {menu && (
+          <div className="space-y-1 border-t border-white/[0.06] px-5 pb-5 pt-3 md:hidden">
+            {NAV.map((n) => (
+              <a key={n.href} href={n.href} onClick={() => setMenu(false)} className="block rounded-lg px-3 py-2.5 text-[14px] font-medium text-white/75">{n.label}</a>
+            ))}
+            <div className="flex gap-2 pt-3">
+              <Link href="/login" className="ld-btn ld-btn-ghost flex-1 py-2.5 text-[14px] !font-semibold">Daxil ol</Link>
+              <Link href="/register" className="ld-btn ld-btn-primary flex-1 py-2.5 text-[14px]">Qeydiyyat</Link>
             </div>
-          ))}
-        </div>
-      </section>
+          </div>
+        )}
+      </header>
 
-      {/* INDUSTRY MAP */}
-      <section className="border-y border-[rgba(255,255,255,0.05)]" style={{ background: "#060A15" }}>
-        <div className="max-w-[1060px] mx-auto px-6 py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div>
-              <p className="text-[11px] font-semibold tracking-[0.15em] uppercase text-[#00D4FF] font-['Space_Grotesk'] mb-4">Karyera Xəritəsi</p>
-              <h2 className="font-['Space_Grotesk'] text-[clamp(1.7rem,3.5vw,2.4rem)] font-bold leading-[1.15] mb-5 text-[#F0F4FF]">
-                Sahənin xəritəsini gör,<br />istiqaməti seç.
-              </h2>
-              <p className="text-[#5A6A8A] text-[1rem] leading-relaxed mb-8">
-                Drilling mühəndisi, rezervuar mütəxəssisi, petrophysicist — kim nə edir, maaşlar necədir, hansı bacarıqlar lazımdır? Karyeranı qurmadan əvvəl sahəni tanı.
-              </p>
-              <Link href="/register">
-                <button className="inline-flex items-center gap-2 text-[#00D4FF] border border-[rgba(0,212,255,0.25)] px-6 py-3 rounded-xl font-['Space_Grotesk'] font-medium text-[14px] hover:border-[rgba(0,212,255,0.5)] transition-all" style={{ background: "rgba(0,212,255,0.05)" }}>
-                  Xəritəyə bax →
-                </button>
-              </Link>
+      {/* ───── HERO ───── */}
+      <section className="relative isolate overflow-hidden pb-20 pt-32 sm:pt-36 lg:pb-28">
+        <div className="ld-aurora absolute inset-0 -z-10" />
+        <div className="ld-grid absolute inset-0 -z-10" />
+        <div className="mx-auto grid max-w-[1120px] items-center gap-14 px-5 lg:grid-cols-[1.05fr_0.95fr]">
+          <div>
+            <div className="ld-fade-up mb-7 inline-flex items-center gap-2 rounded-full border border-[#FF6B2B]/25 bg-[#FF6B2B]/[0.08] px-4 py-1.5">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#FF6B2B]" />
+              <span className="ld-heading text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FF6B2B]">Petroleum Engineering · Azərbaycan</span>
             </div>
-            <div className="rounded-2xl border border-[rgba(0,212,255,0.15)] p-6 relative overflow-hidden" style={{ background: "#0A1628" }}>
-              <div className="absolute top-0 right-0 w-40 h-40 pointer-events-none" style={{ background: "radial-gradient(ellipse, rgba(0,212,255,0.06), transparent 70%)" }} />
-              <p className="text-[11px] text-[#00D4FF] font-semibold uppercase tracking-widest mb-5 font-['Space_Grotesk']">Əsas istiqamətlər</p>
-              <div className="space-y-3">
-                {[
-                  { role: "Drilling Engineer", salary: "$80K–$140K", color: "#FF6B2B" },
-                  { role: "Reservoir Engineer", salary: "$90K–$160K", color: "#00D4FF" },
-                  { role: "Petrophysicist", salary: "$85K–$150K", color: "#A78BFA" },
-                  { role: "Production Engineer", salary: "$75K–$130K", color: "#34D399" },
-                  { role: "Geologist", salary: "$70K–$125K", color: "#FBBF24" },
-                ].map((item) => (
-                  <div key={item.role} className="flex items-center justify-between py-2.5 border-b border-[rgba(255,255,255,0.05)] last:border-0">
-                    <div className="flex items-center gap-3">
-                      <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: item.color }} />
-                      <span className="text-[13px] text-[#C8D4E8] font-['Space_Grotesk']">{item.role}</span>
-                    </div>
-                    <span className="text-[12px] font-semibold font-['Space_Grotesk']" style={{ color: item.color }}>{item.salary}</span>
+            <h1 className="ld-fade-up text-[clamp(2.6rem,5.2vw,4.1rem)] font-bold leading-[1.04]" style={{ animationDelay: "80ms" }}>
+              Neft-qaz sənayesini<br /><span className="ld-gradient-text">içəridən öyrən.</span>
+            </h1>
+            <p className="ld-fade-up mt-6 max-w-[520px] text-[clamp(1rem,1.8vw,1.15rem)] leading-relaxed text-[#8A9BBD]" style={{ animationDelay: "160ms" }}>
+              Dərslər, real simulyatorlar və AI köməkçi bir yerdə. Tələbəsən, mühəndissən, ya sadəcə maraqlanırsan: nəzəriyyədən praktikaya qədər yolunu burada tap.
+            </p>
+            <div className="ld-fade-up mt-9 flex flex-wrap gap-3" style={{ animationDelay: "240ms" }}>
+              <Link href="/register" className="ld-btn ld-btn-primary px-8 py-3.5 text-[15px]">Qazmağa başla <ArrowRight size={17} /></Link>
+              <Link href="/learn/well-log" className="ld-btn ld-btn-ghost px-8 py-3.5 text-[15px] !font-semibold">Demo gör</Link>
+            </div>
+            <dl className="ld-fade-up mt-12 grid max-w-[480px] grid-cols-3 gap-6" style={{ animationDelay: "320ms" }}>
+              {[
+                { n: String(mods.available), l: "Aktiv modul" },
+                { n: "100+", l: "Quiz sualı" },
+                { n: "400+", l: "Termin" },
+              ].map((s) => (
+                <div key={s.l} className="flex flex-col-reverse">
+                  <dt className="order-2 mt-1.5 text-[11px] uppercase tracking-wider text-[#5A6A8A]">{s.l}</dt>
+                  <dd className="ld-heading text-[1.9rem] font-bold leading-none text-[#00D4FF]">{s.n}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          {/* hero vizualı */}
+          <div className="ld-fade-up relative mx-auto w-full max-w-[470px]" style={{ animationDelay: "200ms" }}>
+            <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(ellipse_at_center,rgba(255,107,43,0.18),transparent_65%)]" />
+            <div className="ld-glass ld-float overflow-hidden rounded-2xl">
+              <div className="flex items-center gap-2 border-b border-white/[0.06] px-4 py-3">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#F87171]/70" /><span className="h-2.5 w-2.5 rounded-full bg-[#FBBF24]/70" /><span className="h-2.5 w-2.5 rounded-full bg-[#34D399]/70" />
+                <span className="ld-heading ml-2 text-[12px] font-semibold text-white/55">Well Log · interaktiv modul</span>
+              </div>
+              <div className="h-[290px] p-3"><WellLogMock /></div>
+              <div className="grid grid-cols-3 divide-x divide-white/[0.06] border-t border-white/[0.06] text-center">
+                {[{ k: "Vsh", v: "0.24", c: "#34D399" }, { k: "φeff", v: "18%", c: "#00D4FF" }, { k: "Sw", v: "0.37", c: "#FBBF24" }].map((s) => (
+                  <div key={s.k} className="py-3">
+                    <p className="text-[10.5px] uppercase tracking-wider text-white/35">{s.k}</p>
+                    <p className="ld-heading text-[15px] font-bold" style={{ color: s.c }}>{s.v}</p>
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-[#2A3A52] mt-4 font-['Space_Grotesk']">* Tam məlumat üçün qeydiyyat tələb olunur</p>
+            </div>
+            <div className="ld-glass absolute -bottom-5 -left-6 hidden items-center gap-2.5 rounded-xl px-3.5 py-2.5 sm:flex" style={{ animation: "ld-float 7s ease-in-out infinite", animationDelay: "-2s" }}>
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#00D4FF]/15 text-[#00D4FF]"><Bot size={17} /></div>
+              <div><p className="text-[11px] text-white/40">AI köməkçi</p><p className="text-[12.5px] font-semibold">Archie tənliyini izah edim?</p></div>
+            </div>
+            <div className="ld-glass absolute -right-3 top-8 hidden items-center gap-2 rounded-xl px-3.5 py-2.5 sm:flex" style={{ animation: "ld-float 8s ease-in-out infinite", animationDelay: "-4s" }}>
+              <Sparkles size={16} className="text-[#FBBF24]" />
+              <p className="text-[12.5px] font-semibold">Quiz 8/10</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ÖYRƏNMƏ YOLU */}
-      <section className="max-w-[1060px] mx-auto px-6 py-24">
-        <div className="text-center mb-16">
-          <p className="text-[11px] font-semibold tracking-[0.15em] uppercase text-[#FF6B2B] font-['Space_Grotesk'] mb-4">Öyrənmə yolu</p>
-          <h2 className="font-['Space_Grotesk'] text-[clamp(1.7rem,3.5vw,2.4rem)] font-bold text-[#F0F4FF] leading-[1.15]">
-            Dərsdən simulyatora,<br />simulyatordan peşəkarlığa.
+      {/* ───── PROBLEM ───── */}
+      <section className="mx-auto max-w-[1120px] px-5 py-20">
+        <Reveal className="mx-auto max-w-[680px] text-center">
+          <p className="ld-eyebrow mb-4">Məsələ nədir?</p>
+          <h2 className="text-[clamp(1.8rem,4vw,2.7rem)] font-bold leading-[1.12]">
+            “Petroleum Engineering” deyəndə <span className="text-[#6B7DA3]">nə başa düşürsən?</span>
           </h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <p className="mt-5 text-[1.02rem] leading-relaxed text-[#6B7DA3]">
+            Quyu necə qazılır, log nədir, rezervuar necə modelləşdirilir, mühəndis gündə nə edir? Bunları öyrənmək üçün Azərbaycan dilində real bir yer yox idi. İndi var.
+          </p>
+        </Reveal>
+        <div className="mt-12 grid gap-4 md:grid-cols-3">
           {[
-            { step: "01", color: "#FF6B2B", title: "Dərslər", desc: "Geologiya, Drilling, Quyu Loqları, Rezervuar, Hasilat — hər mövzu 5 bölmə + quiz + AI chat ilə.", tags: ["Geologiya", "Drilling", "Rezervuar", "Hasilat"], href: "/learn" },
-            { step: "02", color: "#00D4FF", title: "Modullar", desc: "Öyrəndiyini real simulyatorda tətbiq et. LAS faylı yüklə, IPR əyrisi qur, Eclipse ssenariləri müqayisə et.", tags: ["Well Log AI", "Prosper", "Petrel", "Eclipse"], href: "/modules" },
-            { step: "03", color: "#A78BFA", title: "Kəşf et", desc: "Azərbaycan yataqlarını kəşf et, Alət və Avadanlıqları öyrən, Karyera Xəritəsi ilə karyeranı planla.", tags: ["Yataqlar", "Tools", "Karyera Xəritəsi", "Oyun"], href: "/register" },
-          ].map((item) => (
-            <Link key={item.step} href={item.href}>
-              <div className="rounded-2xl border border-[rgba(255,255,255,0.06)] p-7 h-full hover:border-[rgba(255,255,255,0.14)] hover:-translate-y-1 transition-all cursor-pointer" style={{ background: "#0D1220" }}>
-                <div className="font-['Space_Grotesk'] text-[3.5rem] font-bold leading-none mb-5" style={{ color: `${item.color}20` }}>{item.step}</div>
-                <h3 className="font-['Space_Grotesk'] font-bold text-[1.1rem] mb-3" style={{ color: item.color }}>{item.title}</h3>
-                <p className="text-[0.85rem] text-[#4A5A72] leading-relaxed mb-5">{item.desc}</p>
-                <div className="flex flex-wrap gap-2">
-                  {item.tags.map((tag) => (
-                    <span key={tag} className="text-[11px] px-2.5 py-1 rounded-lg font-['Space_Grotesk'] font-medium" style={{ background: `${item.color}12`, color: item.color }}>
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+            { icon: BookOpen, t: "Kitablar sıxıcıdır", d: "500 səhifəlik nəzəriyyə, sıfır praktika. Oxuyursan, amma tətbiq etmirsən.", c: "#FF6B2B" },
+            { icon: Layers, t: "YouTube çatışmır", d: "Pərakəndə videolar: ardıcıllıq yox, Azərbaycan konteksti yox.", c: "#00D4FF" },
+            { icon: Briefcase, t: "Alətlər qapalıdır", d: "Petrel, Eclipse, LAS analizi: adətən yalnız işə girəndən sonra çıxış olur.", c: "#A78BFA" },
+          ].map((x, i) => (
+            <Reveal key={x.t} delay={i * 90}>
+              <div className="ld-card h-full rounded-2xl p-6">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl" style={{ background: `${x.c}15`, color: x.c }}><x.icon size={20} /></div>
+                <h3 className="text-[1rem] font-semibold">{x.t}</h3>
+                <p className="mt-2 text-[0.88rem] leading-relaxed text-[#6B7DA3]">{x.d}</p>
               </div>
-            </Link>
+            </Reveal>
           ))}
         </div>
       </section>
 
-      {/* REAL CONTENT */}
-      <section className="border-y border-[rgba(255,255,255,0.05)]" style={{ background: "#060A15" }}>
-        <div className="max-w-[1060px] mx-auto px-6 py-24">
-          <div className="text-center mb-14">
-            <p className="text-[11px] font-semibold tracking-[0.15em] uppercase text-[#FF6B2B] font-['Space_Grotesk'] mb-4">Platformada nə var?</p>
-            <h2 className="font-['Space_Grotesk'] text-[clamp(1.7rem,3.5vw,2.4rem)] font-bold text-[#F0F4FF]">Hər şey bir yerdə.</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* ───── ÖYRƏNMƏ YOLU ───── */}
+      <section id="yol" className="scroll-mt-20 border-y border-white/[0.05] bg-[#060A15]">
+        <div className="mx-auto max-w-[1120px] px-5 py-24">
+          <Reveal className="mb-14 text-center">
+            <p className="ld-eyebrow mb-4">Öyrənmə yolu</p>
+            <h2 className="text-[clamp(1.8rem,3.8vw,2.6rem)] font-bold leading-[1.12]">Dərsdən simulyatora,<br />simulyatordan peşəkarlığa.</h2>
+          </Reveal>
+          <div className="relative grid gap-5 md:grid-cols-3">
+            <div className="pointer-events-none absolute left-[16%] right-[16%] top-[3.1rem] hidden h-px bg-gradient-to-r from-[#FF6B2B]/40 via-[#00D4FF]/40 to-[#A78BFA]/40 md:block" />
             {[
-              { icon: "🗺️", title: "Azərbaycan Yataqları", desc: "Günəşli, Çıraq, ACG — xəritə, tarixi, istehsal məlumatları.", color: "#34D399", href: "/azerbaijan-fields" },
-              { icon: "📰", title: "Canlı Xəbərlər", desc: "Rigzone, OilPrice — dünya neft-qaz sənayesindən anlıq yeniliklər.", color: "#00D4FF", href: "/news" },
-              { icon: "🎮", title: "Bilik Oyunu", desc: "Quiz sualları ilə öyrəndiyini yoxla, rəqiblərlə yarış.", color: "#A78BFA", href: "/game" },
-              { icon: "🔧", title: "Alət və Avadanlıqlar", desc: "Sahədə istifadə olunan avadanlıqları spesifik öyrən.", color: "#FBBF24", href: "/tools-equipment" },
-              { icon: "📖", title: "Terminoloji Lüğət", desc: "400+ neft-qaz termini, izahları ilə. Azərbaycan dilində.", color: "#FF6B2B", href: "#" },
-              { icon: "💰", title: "Neftin Qiyməti", desc: "Brent, WTI — real vaxt rejimində qiymət banneri.", color: "#F87171", href: "#" },
-              { icon: "🤖", title: "AI Chat", desc: "Hər dərsdə, hər modulda — Claude ilə istənilən sualı sor.", color: "#00D4FF", href: "/learn" },
-              { icon: "🏭", title: "Karyera Xəritəsi", desc: "Vəzifə xəritəsi, maaşlar, tələb olunan bacarıqlar.", color: "#A78BFA", href: "/register" },
-            ].map((item) => (
-              <Link key={item.title} href={item.href}>
-                <div className="rounded-2xl border border-[rgba(255,255,255,0.06)] p-5 h-full hover:border-[rgba(255,255,255,0.12)] hover:-translate-y-0.5 transition-all cursor-pointer" style={{ background: "#0D1220" }}>
-                  <div className="text-xl mb-3">{item.icon}</div>
-                  <h3 className="font-['Space_Grotesk'] font-semibold text-[0.88rem] mb-1.5" style={{ color: item.color }}>{item.title}</h3>
-                  <p className="text-[0.78rem] text-[#3A4A62] leading-relaxed">{item.desc}</p>
-                </div>
-              </Link>
+              { n: "01", c: "#FF6B2B", t: "Dərslər", d: "Geologiya, Drilling, Quyu Loqları, Rezervuar, Hasilat. Hər mövzu bölmələr, quiz və AI chat ilə.", tags: ["Geologiya", "Drilling", "Rezervuar", "Hasilat"], href: "/learn" },
+              { n: "02", c: "#00D4FF", t: "Modullar", d: "Öyrəndiyini simulyatorda tətbiq et: LAS faylı yüklə, IPR əyrisi qur, ssenariləri müqayisə et.", tags: ["Well Log AI", "Prosper", "Petrel", "Eclipse"], href: "/modules" },
+              { n: "03", c: "#A78BFA", t: "Kəşf et", d: "Azərbaycan yataqlarını araşdır, avadanlıqları tanı, karyera xəritəsi ilə istiqamətini seç.", tags: ["Yataqlar", "Avadanlıq", "Karyera", "Oyun"], href: "/register" },
+            ].map((s, i) => (
+              <Reveal key={s.n} delay={i * 100}>
+                <Link href={s.href} className="ld-card ld-card-hover ld-focus group relative block h-full rounded-2xl p-7" style={{ ["--ld-accent" as string]: s.c }}>
+                  <div className="relative mb-5 flex h-[3.4rem] w-[3.4rem] items-center justify-center rounded-2xl border text-[1.05rem] font-bold ld-heading" style={{ borderColor: `${s.c}55`, background: `${s.c}12`, color: s.c }}>{s.n}</div>
+                  <h3 className="text-[1.15rem] font-bold" style={{ color: s.c }}>{s.t}</h3>
+                  <p className="mb-5 mt-2.5 text-[0.88rem] leading-relaxed text-[#7A8BAA]">{s.d}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {s.tags.map((tag) => <span key={tag} className="rounded-lg px-2.5 py-1 text-[11px] font-medium" style={{ background: `${s.c}12`, color: s.c }}>{tag}</span>)}
+                  </div>
+                  <ArrowRight size={18} className="absolute right-6 top-7 text-white/20 transition-all group-hover:translate-x-1 group-hover:text-white/60" />
+                </Link>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="max-w-[1060px] mx-auto px-6 py-28">
-        <div className="relative rounded-2xl p-16 text-center overflow-hidden border border-[rgba(255,107,43,0.15)]" style={{ background: "linear-gradient(135deg, #0F1E38 0%, #080C18 60%, #0C1830 100%)" }}>
-          <div className="absolute -top-16 left-1/3 w-72 h-48 pointer-events-none rounded-full" style={{ background: "radial-gradient(ellipse, rgba(255,107,43,0.08), transparent 70%)" }} />
-          <div className="absolute -bottom-16 right-1/3 w-72 h-48 pointer-events-none rounded-full" style={{ background: "radial-gradient(ellipse, rgba(0,212,255,0.06), transparent 70%)" }} />
-          <div className="relative">
-            <p className="text-[11px] font-semibold tracking-[0.15em] uppercase text-[#FF6B2B] font-['Space_Grotesk'] mb-5">Hazırsan?</p>
-            <h2 className="font-['Space_Grotesk'] text-[clamp(1.8rem,4vw,2.8rem)] font-bold text-[#F0F4FF] mb-4 leading-[1.15]">
-              Sahəni kəşf etmək<br />bir klik uzaqlıqdadır.
-            </h2>
-            <p className="text-[#4A5A72] text-[1rem] mb-10 max-w-[420px] mx-auto leading-relaxed">
-             Qeydiyyat saniyələr çəkir, kəşf isə elə indi başlaya bilər — Karyera Xəritəsindən - Dərslərə - Simulyatorlara qədər hər şey hazırdır.
-            </p>
-            <Link href="/register">
-              <button className="bg-[#FF6B2B] text-white px-12 py-4 rounded-xl font-['Space_Grotesk'] font-bold text-[16px] hover:-translate-y-0.5 hover:shadow-[0_8px_36px_rgba(255,107,43,0.4)] transition-all">
-                Qazmağa başla →
-              </button>
-            </Link>
-          </div>
+      {/* ───── İMKANLAR (bento) ───── */}
+      <section id="imkanlar" className="mx-auto max-w-[1120px] scroll-mt-20 px-5 py-24">
+        <Reveal className="mb-12 text-center">
+          <p className="ld-eyebrow mb-4">Platformada nə var?</p>
+          <h2 className="text-[clamp(1.8rem,3.8vw,2.6rem)] font-bold">Hər şey bir yerdə.</h2>
+        </Reveal>
+        <div className="grid auto-rows-[minmax(150px,auto)] gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { icon: Bot, t: "AI köməkçi", d: "Hər dərsdə və hər modulda Claude ilə istənilən sualı sor, düsturu izah etdir.", c: "#00D4FF", span: "lg:col-span-2 lg:row-span-2", big: true },
+            { icon: MapIcon, t: "Azərbaycan yataqları", d: "Günəşli, Çıraq, ACG: xəritə, tarix, istehsal.", c: "#34D399" },
+            { icon: Newspaper, t: "Canlı xəbərlər", d: "Rigzone, OilPrice və s. mənbələrdən.", c: "#60A5FA" },
+            { icon: Gamepad2, t: "Bilik oyunu", d: "Quiz-lərlə yoxla, liderbordda yarış.", c: "#A78BFA" },
+            { icon: Wrench, t: "Avadanlıqlar", d: "BOP, derrick, mud sistemi: interaktiv izah.", c: "#FBBF24" },
+            { icon: BookText, t: "Terminoloji lüğət", d: "400+ termin, Azərbaycan dilində.", c: "#FF6B2B" },
+            { icon: Briefcase, t: "Karyera xəritəsi", d: "Vəzifələr, bacarıqlar və maaş aralıqları.", c: "#F472B6", span: "sm:col-span-2" },
+          ].map((f, i) => (
+            <Reveal key={f.t} delay={(i % 4) * 70} className={f.span ?? ""}>
+              <div className={`ld-card ld-card-hover relative h-full overflow-hidden rounded-2xl p-6 ${f.big ? "flex flex-col justify-between" : ""}`} style={{ ["--ld-accent" as string]: f.c }}>
+                {f.big && <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full blur-3xl" style={{ background: `${f.c}1f` }} />}
+                <div>
+                  <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl" style={{ background: `${f.c}15`, color: f.c }}><f.icon size={21} /></div>
+                  <h3 className={`font-bold ${f.big ? "text-[1.3rem]" : "text-[1rem]"}`}>{f.t}</h3>
+                  <p className={`mt-2 leading-relaxed text-[#7A8BAA] ${f.big ? "max-w-[340px] text-[0.95rem]" : "text-[0.85rem]"}`}>{f.d}</p>
+                </div>
+                {f.big && (
+                  <div className="relative mt-7 space-y-2.5">
+                    <div className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-[#FF6B2B] px-3.5 py-2 text-[13px] text-white">Sw necə hesablanır?</div>
+                    <div className="w-fit max-w-[92%] rounded-2xl rounded-bl-md border border-white/[0.07] bg-[#151D33] px-3.5 py-2 text-[13px] leading-relaxed text-white/80">Archie tənliyi ilə: Sw = (a·Rw / (φᵐ·Rt))^(1/n). Gəl, nümunə rəqəmlərlə keçək…</div>
+                  </div>
+                )}
+              </div>
+            </Reveal>
+          ))}
         </div>
       </section>
 
+      {/* ───── İCMA / NETWORKING ───── */}
+      <section id="icma" className="relative scroll-mt-20 overflow-hidden border-y border-white/[0.05] bg-[#060A15]">
+        <div className="pointer-events-none absolute left-1/2 top-0 h-72 w-[40rem] -translate-x-1/2 rounded-full bg-[#00D4FF]/[0.06] blur-3xl" />
+        <div className="relative mx-auto grid max-w-[1120px] items-center gap-14 px-5 py-24 lg:grid-cols-2">
+          <Reveal>
+            <p className="ld-eyebrow mb-4" style={{ ["--ld-accent" as string]: "#00D4FF" }}>İcma</p>
+            <h2 className="text-[clamp(1.8rem,3.6vw,2.5rem)] font-bold leading-[1.12]">Tək öyrənmə.<br />Sahənin insanları ilə tanış ol.</h2>
+            <p className="mt-5 max-w-[470px] text-[1rem] leading-relaxed text-[#7A8BAA]">
+              Şəxsi mesajlaşma və mövzu üzrə debat otaqları. Sual ver, şəkil göndər, təcrübə bölüş. Mesajlara cavab ver, reaksiya qoy, oxundu statusunu gör.
+            </p>
+            <ul className="mt-7 space-y-3 text-[0.92rem] text-white/75">
+              {[
+                { i: MessagesSquare, t: "Mövzu üzrə debat otaqları" },
+                { i: ImageIcon, t: "Şəkil və sxem paylaşımı" },
+                { i: Users, t: "Tələbələr və mühəndislər bir yerdə" },
+              ].map((x) => (
+                <li key={x.t} className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#00D4FF]/10 text-[#00D4FF]"><x.i size={16} /></span>{x.t}
+                </li>
+              ))}
+            </ul>
+            <Link href="/register" className="ld-btn ld-btn-ghost mt-9 px-6 py-3 text-[14px] !font-semibold">İcmaya qoşul <ArrowRight size={16} /></Link>
+          </Reveal>
+
+          <Reveal delay={120}>
+            <div className="ld-glass mx-auto w-full max-w-[430px] overflow-hidden rounded-2xl" aria-label="Nümunə söhbət ekranı">
+              <div className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#00D4FF]/12 text-[#00D4FF]"><MessagesSquare size={18} /></div>
+                <div><p className="ld-heading text-[13.5px] font-bold">Drilling: torque &amp; drag</p><p className="text-[11px] text-[#34D399]">3 nəfər online</p></div>
+              </div>
+              <div className="space-y-2.5 px-4 py-5">
+                <p className="text-center text-[10.5px] text-white/30">Nümunə söhbət</p>
+                <div className="max-w-[82%]"><p className="mb-0.5 text-[11px] font-semibold text-[#00D4FF]/85">Tələbə</p><div className="rounded-2xl rounded-bl-md border border-white/[0.06] bg-[#151D33] px-3.5 py-2 text-[13px]">Kritik burulma bucağını hardan hesablamaq olar?</div></div>
+                <div className="ml-auto max-w-[82%]">
+                  <div className="rounded-2xl rounded-br-md bg-gradient-to-br from-[#FF6B2B] to-[#F0521A] px-3.5 pb-1.5 pt-2 text-[13px] text-white">
+                    <div className="mb-1.5 rounded-lg border-l-[3px] border-white/70 bg-black/20 px-2 py-1 text-[11.5px] text-white/80">Kritik burulma bucağını hardan…</div>
+                    Torque &amp; drag modulunda kalkulyator var, bax 👇
+                    <span className="mt-0.5 flex items-center justify-end gap-1 text-[10.5px] text-white/70">14:32 <CheckCheck size={14} className="text-[#7DF0FF]" /></span>
+                  </div>
+                  <div className="-mt-1.5 flex justify-end pr-1"><span className="rounded-full border border-white/[0.1] bg-[#0D1220] px-1.5 py-0.5 text-[12px]">👍 2</span></div>
+                </div>
+                <div className="flex items-center gap-1 pl-1">
+                  <div className="flex gap-1 rounded-2xl rounded-bl-md border border-white/[0.06] bg-[#151D33] px-3 py-2.5">
+                    {[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 rounded-full bg-white/70" style={{ animation: `ld-dot 1.1s ${i * 0.15}s infinite` }} />)}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ───── KARYERA ───── */}
+      <section id="karyera" className="mx-auto max-w-[1120px] scroll-mt-20 px-5 py-24">
+        <div className="grid items-center gap-14 lg:grid-cols-2">
+          <Reveal>
+            <p className="ld-eyebrow mb-4" style={{ ["--ld-accent" as string]: "#A78BFA" }}>Karyera xəritəsi</p>
+            <h2 className="text-[clamp(1.8rem,3.6vw,2.5rem)] font-bold leading-[1.12]">Sahənin xəritəsini gör,<br />istiqaməti seç.</h2>
+            <p className="mt-5 max-w-[470px] text-[1rem] leading-relaxed text-[#7A8BAA]">
+              Drilling mühəndisi, rezervuar mütəxəssisi, petrofizik: kim nə edir, hansı bacarıqlar lazımdır, maaş aralıqları necədir? Karyeranı qurmazdan əvvəl sahəni tanı.
+            </p>
+            <Link href="/register" className="ld-btn mt-8 border border-[#A78BFA]/30 bg-[#A78BFA]/[0.07] px-6 py-3 text-[14px] text-[#C4B5FD] hover:border-[#A78BFA]/60">Xəritəyə bax <ArrowRight size={16} /></Link>
+          </Reveal>
+          <Reveal delay={100}>
+            <div className="ld-card relative overflow-hidden rounded-2xl p-6" style={{ borderColor: "rgba(167,139,250,0.2)" }}>
+              <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-[#A78BFA]/10 blur-3xl" />
+              <p className="ld-eyebrow mb-5" style={{ ["--ld-accent" as string]: "#A78BFA" }}>Əsas istiqamətlər</p>
+              <div>
+                {[
+                  { r: "Drilling Engineer", s: "$80K–$140K", c: "#FF6B2B", w: 70 },
+                  { r: "Reservoir Engineer", s: "$90K–$160K", c: "#00D4FF", w: 80 },
+                  { r: "Petrophysicist", s: "$85K–$150K", c: "#A78BFA", w: 75 },
+                  { r: "Production Engineer", s: "$75K–$130K", c: "#34D399", w: 65 },
+                  { r: "Geologist", s: "$70K–$125K", c: "#FBBF24", w: 60 },
+                ].map((x) => (
+                  <div key={x.r} className="border-b border-white/[0.05] py-3 last:border-0">
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="text-[13.5px] font-medium">{x.r}</span>
+                      <span className="ld-heading text-[12.5px] font-semibold" style={{ color: x.c }}>{x.s}</span>
+                    </div>
+                    <div className="h-1 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full" style={{ width: `${x.w}%`, background: x.c }} /></div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4 text-[11px] text-white/30">* Təxmini illik aralıqlar. Ətraflı məlumat üçün qeydiyyat tələb olunur.</p>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ───── CTA ───── */}
+      <section className="mx-auto max-w-[1120px] px-5 pb-28">
+        <Reveal>
+          <div className="relative overflow-hidden rounded-3xl border border-[#FF6B2B]/20 px-6 py-16 text-center sm:px-16" style={{ background: "linear-gradient(135deg, #10203C 0%, #080C18 60%, #0C1830 100%)" }}>
+            <div className="pointer-events-none absolute -top-20 left-1/4 h-60 w-80 rounded-full bg-[#FF6B2B]/10 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-20 right-1/4 h-60 w-80 rounded-full bg-[#00D4FF]/10 blur-3xl" />
+            <div className="relative">
+              <p className="ld-eyebrow mb-5">Hazırsan?</p>
+              <h2 className="text-[clamp(1.9rem,4.2vw,3rem)] font-bold leading-[1.1]">Sahəni kəşf etmək<br />bir klik uzaqlıqdadır.</h2>
+              <p className="mx-auto mb-9 mt-4 max-w-[440px] text-[1rem] leading-relaxed text-[#7A8BAA]">Qeydiyyat saniyələr çəkir. Karyera xəritəsindən dərslərə, simulyatorlara qədər hər şey hazırdır.</p>
+              <Link href="/register" className="ld-btn ld-btn-primary px-10 py-4 text-[16px]">Qazmağa başla <ArrowRight size={18} /></Link>
+            </div>
+          </div>
+        </Reveal>
+      </section>
     </main>
   );
 }

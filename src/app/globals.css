@@ -16,3 +16,191 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
 }
+
+/* ───────────────────────────────────────────────────────────────
+   LearntoDig dizayn sistemi (restyle 2026-12)
+   Yalnız .ld-* siniflərindən istifadə edən səhifələrə təsir edir.
+   ─────────────────────────────────────────────────────────────── */
+:root {
+  --ld-bg: #080c18;
+  --ld-bg-deep: #060a15;
+  --ld-surface: #0d1220;
+  --ld-surface-2: #121a2e;
+  --ld-border: rgba(255, 255, 255, 0.07);
+  --ld-border-strong: rgba(255, 255, 255, 0.14);
+  --ld-text: #f0f4ff;
+  --ld-muted: #8a9bbd;
+  --ld-faint: #5a6a8a;
+  --ld-orange: #ff6b2b;
+  --ld-orange-soft: #ff8f5c;
+  --ld-cyan: #00d4ff;
+  --ld-violet: #a78bfa;
+  --ld-green: #34d399;
+  --ld-amber: #fbbf24;
+  --ld-red: #f87171;
+}
+
+.ld-page {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  background: var(--ld-bg);
+  color: var(--ld-text);
+}
+.ld-heading,
+.ld-page h1,
+.ld-page h2,
+.ld-page h3 {
+  font-family: "Space Grotesk", var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+/* Şüşə kart */
+.ld-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.018));
+  border: 1px solid var(--ld-border);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -16px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.ld-card {
+  background: var(--ld-surface);
+  border: 1px solid var(--ld-border);
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+.ld-card-hover:hover {
+  border-color: color-mix(in srgb, var(--ld-accent, var(--ld-orange)) 45%, transparent);
+  transform: translateY(-3px);
+  box-shadow: 0 18px 40px -20px color-mix(in srgb, var(--ld-accent, var(--ld-orange)) 55%, transparent);
+}
+
+/* Arxa fon işıqları */
+.ld-aurora {
+  background:
+    radial-gradient(60% 50% at 15% 0%, rgba(255, 107, 43, 0.14), transparent 70%),
+    radial-gradient(50% 45% at 90% 10%, rgba(0, 212, 255, 0.1), transparent 70%),
+    radial-gradient(50% 50% at 50% 100%, rgba(167, 139, 250, 0.08), transparent 70%);
+}
+.ld-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+}
+
+.ld-eyebrow {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ld-accent, var(--ld-orange));
+}
+.ld-gradient-text {
+  background: linear-gradient(120deg, #ff6b2b 10%, #ff9a6b 55%, #ffb88f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Düymələr */
+.ld-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.8rem;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+.ld-btn:focus-visible,
+.ld-focus:focus-visible {
+  outline: 2px solid var(--ld-cyan);
+  outline-offset: 2px;
+}
+.ld-btn-primary {
+  background: linear-gradient(135deg, #ff6b2b, #ff8a4d);
+  color: #fff;
+  box-shadow: 0 6px 22px -8px rgba(255, 107, 43, 0.6);
+}
+.ld-btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px -8px rgba(255, 107, 43, 0.7);
+}
+.ld-btn-ghost {
+  color: var(--ld-text);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--ld-border-strong);
+}
+.ld-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+.ld-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ld-input {
+  width: 100%;
+  border-radius: 0.8rem;
+  border: 1px solid var(--ld-border-strong);
+  background: rgba(255, 255, 255, 0.03);
+  padding: 0.7rem 0.95rem;
+  font-size: 14px;
+  color: var(--ld-text);
+  outline: none;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.ld-input::placeholder {
+  color: rgba(255, 255, 255, 0.32);
+}
+.ld-input:focus {
+  border-color: rgba(255, 107, 43, 0.6);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 0 3px rgba(255, 107, 43, 0.12);
+}
+
+.ld-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+.ld-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.ld-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+}
+
+/* Animasiyalar */
+@keyframes ld-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ld-pop {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes ld-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes ld-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+@keyframes ld-flash {
+  0% { background-color: rgba(0, 212, 255, 0.28); }
+  100% { background-color: transparent; }
+}
+.ld-fade-up { animation: ld-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ld-pop { animation: ld-pop 0.16s ease-out both; }
+.ld-float { animation: ld-float 6s ease-in-out infinite; }
+.ld-flash { animation: ld-flash 1.4s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-fade-up, .ld-pop, .ld-float, .ld-flash { animation: none !important; }
+  .ld-card-hover:hover { transform: none; }
+}
