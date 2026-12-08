@@ -727,6 +727,12 @@ export default function BlackGoldGame() {
       // auth yoxdursa manual ad ilə davam edirik
     }
 
+    if (!userId) {
+      setSubmitError("Nəticəni liderbordda saxlamaq üçün hesabınıza daxil olun.");
+      setSubmitting(false);
+      return;
+    }
+
     const { error } = await supabase.from("game_scores").upsert({
       user_id: userId,
       module_name: MODULE_NAME,
