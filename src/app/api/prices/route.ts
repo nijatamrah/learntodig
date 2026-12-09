@@ -27,7 +27,7 @@ async function fetchPrices() {
   const results = await Promise.allSettled(
     symbols.map(async ({ symbol, name }) => {
       const res = await fetch(
-        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=2d`,
+        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1mo`,
         {
           headers: { "User-Agent": "Mozilla/5.0" },
           signal: AbortSignal.timeout(8000),
@@ -37,17 +37,21 @@ async function fetchPrices() {
       const data = await res.json();
       const result = data?.chart?.result?.[0];
       const meta = result?.meta;
-      const price = meta?.regularMarketPrice ?? 0;
-      const prevClose = meta?.chartPreviousClose ?? meta?.previousClose ?? price;
+      const rawCloses: (number | null)[] = result?.indicators?.quote?.[0]?.close ?? [];
+      const closes = rawCloses.filter((v): v is number => typeof v === "number" && isFinite(v));
+      const price = meta?.regularMarketPrice ?? closes[closes.length - 1] ?? 0;
+      // Son bar canlı qiymətdirsə, əvvəlki gün = sondan əvvəlki bağlanış
+      const prevClose = closes.length >= 2 ? closes[closes.length - 2] : (meta?.chartPreviousClose ?? meta?.previousClose ?? price);
       const change = price - prevClose;
       const changePct = prevClose ? (change / prevClose) * 100 : 0;
-      return { name, price, change, changePct };
+      const spark = closes.slice(-22).map((v) => Math.round(v * 100) / 100);
+      return { name, price, change, changePct, spark };
     })
   );
 
   const prices = results
     .filter((r) => r.status === "fulfilled")
-    .map((r) => (r as PromiseFulfilledResult<{ name: string; price: number; change: number; changePct: number }>).value)
+    .map((r) => (r as PromiseFulfilledResult<{ name: string; price: number; change: number; changePct: number; spark: number[] }>).value)
     .filter((p) => p.price > 0);
 
   // Azeri Light = Brent + ~1.5 USD premium
@@ -58,7 +62,9 @@ async function fetchPrices() {
       price: brent.price + 1.5,
       change: brent.change,
       changePct: brent.changePct,
-    });
+      spark: brent.spark.map((v) => Math.round((v + 1.5) * 100) / 100),
+      estimated: true,
+    } as (typeof prices)[number] & { estimated: boolean });
   }
 
   return prices;
