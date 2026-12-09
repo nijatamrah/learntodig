@@ -1,148 +1,107 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { MODULES } from "@/lib/modules/registry";
+import { CONTACT_EMAIL } from "@/lib/site";
 
-const steps = [
-  "Dərslər bölməsindən səviyyəni seç — Başlanğıc, Orta və ya İrəli",
-  "Mövzu seç — Geologiya, Drilling, Rezervuar, Quyu Loqları və ya Hasilat",
-  "Dərsi oxu, quizlə yoxla, anlamadığını AI-dan sor",
-  "Modullar bölməsindən real parametrlərlə simulyasiya et",
-  "Azərbaycan yataqları, Karyera Xəritəsi , Alət və Avadanlıqlar bölmələrini kəşf et",
-];
+export const metadata: Metadata = {
+  title: "Haqqında | LearntoDig",
+  description: "LearntoDig-in yaranma səbəbi, baxış bucağı və gələcək planları.",
+};
 
-const features = [
-  { icon: "📚", text: "Səviyyə və mövzuya görə strukturlaşdırılmış dərslər" },
-  { icon: "🎯", text: "Hər dərsin sonunda bilikləri yoxlayan quiz" },
-  { icon: "🤖", text: "Mövzu üzrə AI ilə sual-cavab" },
-  { icon: "⚙️", text: "Simulyatorlar — Drilling və Well Log hazırdır, Prosper, Petrel, Eclipse və Geologiya tezliklə" },
-  { icon: "📂", text: "LAS fayl yükləmə və quyu loq analizi" },
-  { icon: "🗺️", text: "Azərbaycan yataqları — Günəşli, Çıraq, Azəri, Şahdəniz" },
-  { icon: "🏭", text: "Karyera Xəritəsi — karyera yolları, vəzifələr, maaşlar" },
-  { icon: "🔥", text: "Günlük qazma — streak sistemi ilə davamlılıq" },
+const PRINCIPLES = [
+  {
+    title: "Əvvəlcə praktika",
+    text: "Düstur əzbərləmək kifayət deyil. Parametri dəyişib nəticəni görəndə mövzu yadda qalır, buna görə hər dərsi quiz və simulyatorla tamamlamağa çalışırıq.",
+  },
+  {
+    title: "Azərbaycan dilində və yerli kontekstlə",
+    text: "Dərslər Azərbaycan dilindədir, nümunələr isə mümkün qədər bu bölgənin yataqları və sənayesi üzərindən verilir.",
+  },
+  {
+    title: "Dürüstlük",
+    text: "Simulyatorlar real proqramların əvəzi deyil, onların arxasındakı məntiqi öyrədir. AI səhv edə bilər, maaş aralıqları təxminidir. Bunları gizlətmirik və səhifələrdə açıq yazırıq.",
+  },
+  {
+    title: "Yeni başlayan üçün aydınlıq",
+    text: "Hədəfimiz sahəyə yeni gələn tələbə və mühəndisin mürəkkəb mövzuda itib qalmamasıdır. Mövzu çətin olduqda onu sadələşdiririk, amma səhv etmirik.",
+  },
 ];
 
 export default function AboutPage() {
+  const planned = MODULES.filter((m) => m.status !== "live");
+
   return (
-    <main className="min-h-screen" style={{ background: "#080C18" }}>
-      <div className="max-w-2xl mx-auto px-6 py-12">
+    <main className="ld-page relative overflow-hidden pb-24">
+      <div className="ld-aurora pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-60" />
+      <div className="relative mx-auto max-w-[720px] px-5">
+        <header className="ld-fade-up pb-12 pt-16 sm:pt-24">
+          <p className="ld-eyebrow mb-4">Haqqında</p>
+          <h1 className="text-[clamp(2rem,5vw,3rem)] font-bold leading-[1.1]">LearntoDig</h1>
+          <p className="mt-4 text-[17px] leading-relaxed text-white/55">Neft-qaz sahəsi üçün interaktiv öyrənmə platforması.</p>
+        </header>
 
-        <div className="mb-10">
-          <p className="text-[10px] font-semibold tracking-[0.18em] uppercase font-mono mb-2" style={{ color: "#FF6B2B" }}>
-            {`// platforma`}
+        <Block title="Niyə yarandıq?">
+          <p>
+            Neft-qaz mühəndisliyini öyrənmək çətindir. Mövzular mürəkkəbdir, mövcud resurslar isə ya həddən artıq texniki, ya da həddən artıq səthi olur. Tələbələr nəzəriyyəni oxuyur, lakin onu tətbiq etməyin necə olduğunu hiss edə bilmir.
           </p>
-          <h1 className="font-['Space_Grotesk'] text-[2.2rem] font-bold leading-tight mb-2" style={{ color: "#F0F4FF" }}>
-            LearntoDig
-          </h1>
-          <p className="text-[14px] font-['Space_Grotesk']" style={{ color: "#6B82A0" }}>
-            Neft-qaz sahəsi üçün interaktiv öyrənmə platforması
+          <p>
+            LearntoDig bu boşluğu doldurmaq üçün yaradıldı: simulyatorlar, real ssenari əsaslı dərslər və AI dəstəyi ilə öyrənmə prosesi daha aydın və daha maraqlı olsun.
           </p>
+        </Block>
+
+        <Block title="Baxış bucağımız">
+          <div className="space-y-6">
+            {PRINCIPLES.map((p) => (
+              <div key={p.title}>
+                <h3 className="text-[16px] font-semibold text-white">{p.title}</h3>
+                <p className="mt-1.5">{p.text}</p>
+              </div>
+            ))}
+          </div>
+        </Block>
+
+        <Block title="Gələcək işlərimiz">
+          <p>Platforma hələ tamamlanmayıb. Üzərində işlədiyimiz və planlaşdırdığımız əsas istiqamətlər:</p>
+          <ul className="space-y-3">
+            {planned.map((m) => (
+              <li key={m.id} className="flex gap-3">
+                <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: m.accent }} />
+                <span>
+                  <span className="font-semibold text-white">{m.title}</span>
+                  <span className="text-white/40"> · {m.realTool}</span>
+                  <br />
+                  {m.desc}
+                </span>
+              </li>
+            ))}
+            <li className="flex gap-3">
+              <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-white/40" />
+              <span><span className="font-semibold text-white">Yeni mövzular və dərslər</span><br />Mövcud istiqamətlər davamlı genişləndiriləcək.</span>
+            </li>
+            <li className="flex gap-3">
+              <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-white/40" />
+              <span><span className="font-semibold text-white">Sertifikat sistemi</span><br />Planlaşdırılır.</span>
+            </li>
+          </ul>
+          <p>Məqsədimiz neft-qaz sahəsi üçün tam öyrənmə ekosistemi qurmaqdır.</p>
+        </Block>
+
+        <div className="mt-14 flex flex-wrap items-center gap-3 border-t border-white/[0.07] pt-8">
+          <Link href="/learn" className="ld-btn ld-btn-primary px-6 py-3 text-[14px]">Dərslərə başla <ArrowRight size={15} /></Link>
+          <Link href="/modules" className="ld-btn ld-btn-ghost px-6 py-3 text-[14px] !font-semibold">Modullara bax</Link>
+          {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`} className="ml-auto text-[13px] text-white/45 hover:text-white">{CONTACT_EMAIL}</a>}
         </div>
-
-        <div className="space-y-3">
-
-          <div
-            className="rounded-2xl p-6"
-            style={{ background: "#0D1525", border: "1px solid rgba(255,255,255,0.07)" }}
-          >
-            <h2 className="text-[14px] font-semibold font-['Space_Grotesk'] mb-3" style={{ color: "#F0F4FF" }}>
-              💡 Niyə yarandı?
-            </h2>
-            <p className="text-[13px] font-['Space_Grotesk'] leading-relaxed" style={{ color: "#6B82A0" }}>
-              Neft-qaz mühəndisliyini öyrənmək çətindir — mövzular mürəkkəbdir, resurslar ya çox texniki,
-              ya da çox səthi olur. Tələbələr nəzəriyyəni oxuyur, lakin praktiki hiss qazana bilmir.
-              LearntoDig bu boşluğu doldurmaq üçün yaradılıb: simulyatorlar, real ssenari əsaslı dərslər
-              və AI dəstəyi ilə öyrənmə prosesi daha effektiv və maraqlı olur.
-            </p>
-          </div>
-
-          <div
-            className="rounded-2xl p-6"
-            style={{ background: "#0D1525", border: "1px solid rgba(255,255,255,0.07)" }}
-          >
-            <h2 className="text-[14px] font-semibold font-['Space_Grotesk'] mb-4" style={{ color: "#F0F4FF" }}>
-              🚀 Necə istifadə edilir?
-            </h2>
-            <ul className="space-y-3">
-              {steps.map((text, i) => (
-                <li key={i} className="flex items-start gap-3">
-                  <span
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold font-mono mt-0.5"
-                    style={{
-                      background: "rgba(255,107,43,0.15)",
-                      border: "1px solid rgba(255,107,43,0.3)",
-                      color: "#FF6B2B",
-                    }}
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="text-[13px] font-['Space_Grotesk'] leading-relaxed" style={{ color: "#6B82A0" }}>
-                    {text}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div
-            className="rounded-2xl p-6"
-            style={{ background: "#0D1525", border: "1px solid rgba(255,255,255,0.07)" }}
-          >
-            <h2 className="text-[14px] font-semibold font-['Space_Grotesk'] mb-4" style={{ color: "#F0F4FF" }}>
-              ⚙️ Nə imkanlar var?
-            </h2>
-            <ul className="space-y-2.5">
-              {features.map((item, i) => (
-                <li key={i} className="flex items-center gap-3">
-                  <span
-                    className="w-7 h-7 rounded-lg flex items-center justify-center text-[14px] flex-shrink-0"
-                    style={{ background: "rgba(255,255,255,0.05)" }}
-                  >
-                    {item.icon}
-                  </span>
-                  <span className="text-[13px] font-['Space_Grotesk']" style={{ color: "#6B82A0" }}>
-                    {item.text}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div
-            className="rounded-2xl p-6"
-            style={{ background: "#0D1525", border: "1px solid rgba(255,107,43,0.12)" }}
-          >
-            <h2 className="text-[14px] font-semibold font-['Space_Grotesk'] mb-3" style={{ color: "#F0F4FF" }}>
-              🔮 Gələcək perspektivlər
-            </h2>
-            <p className="text-[13px] font-['Space_Grotesk'] leading-relaxed" style={{ color: "#6B82A0" }}>
-              Yeni mövzular, dərslər və qalan simulyatorlar davamlı əlavə ediləcək.
-              Sertifikat sistemi planlaşdırılır.
-              Məqsəd — neft-qaz sahəsi üçün tam öyrənmə ekosistemi yaratmaqdır.
-            </p>
-          </div>
-
-        </div>
-
-        <div className="mt-8 flex gap-3">
-          <Link
-            href="/learn"
-            className="rounded-xl px-6 py-3 text-[13px] font-bold font-['Space_Grotesk'] text-white transition-all hover:-translate-y-0.5"
-            style={{ background: "#FF6B2B" }}
-          >
-            Dərslərə başla →
-          </Link>
-          <Link
-            href="/modules"
-            className="rounded-xl px-6 py-3 text-[13px] font-medium font-['Space_Grotesk'] transition-all hover:-translate-y-0.5"
-            style={{
-              background: "#0D1525",
-              border: "1px solid rgba(255,255,255,0.07)",
-              color: "#6B82A0",
-            }}
-          >
-            Modullara bax
-          </Link>
-        </div>
-
       </div>
     </main>
+  );
+}
+
+function Block({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mb-12">
+      <h2 className="mb-4 text-[1.5rem] font-bold">{title}</h2>
+      <div className="space-y-4 text-[15.5px] leading-[1.75] text-white/60">{children}</div>
+    </section>
   );
 }
