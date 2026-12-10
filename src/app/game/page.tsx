@@ -10,7 +10,7 @@ const GAMES = [
   { href: "/game/drilling", title: "Qazma Ustası", tag: "Drilling", icon: Drill, color: "#FF6B2B", live: true, text: "WOB, RPM və məhlul çəkisini idarə et. Təzyiq pəncərəsində qal, casing endir, kick və ilişmə problemlərini həll et." },
   { href: "/game/black-gold", title: "FETP: Kəşfiyyatdan hasilata", tag: "Tam layihə", icon: Route, color: "#A78BFA", live: true, text: "Bir layihənin kəşfiyyatdan tərk etməyə qədər bütün mərhələsi, seçimlər və nəticələr üzərində qurulub." },
   { href: "/game/geology", title: "Kəşfiyyatçı", tag: "Geologiya", icon: Mountain, color: "#34D399", live: true, text: "Seysmik kəsimdə tələ axtar, quyu yerini seç, risk və ehtiyatı qiymətləndir." },
-  { href: "", title: "Yataq İdarəçisi", tag: "Rezervuar", icon: Waves, color: "#00D4FF", live: false, text: "Quyu yerləşdir, təzyiqi saxla, su cəbhəsinin hərəkətini izlə." },
+  { href: "/game/reservoir", title: "Rezervuar Mühəndisi", tag: "Rezervuar", icon: Waves, color: "#00D4FF", live: true, text: "Injektor və hasilat quyularını yerləşdir, təzyiqi saxla, suyun neftə çatmasını izlə və 20 ilin NPV-sini artır." },
   { href: "", title: "Hasilat Komandiri", tag: "Production", icon: Layers, color: "#FBBF24", live: false, text: "Artificial lift seç, nasazlıqlara cavab ver, hasilat düşməsini idarə et." },
 ];
 
