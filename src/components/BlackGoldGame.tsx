@@ -744,7 +744,7 @@ export default function BlackGoldGame() {
       production: production_n,
       full_name: finalName,
       scenario_path: choicePath.join("-"),
-    }, { onConflict: "user_id" });
+    }, { onConflict: "user_id,module_name" });
 
     setSubmitting(false);
 
