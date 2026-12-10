@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Check, ChevronsRight, Droplets, MousePointer2, Pause, Play, RotateCcw, Star, Trash2, Trophy } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BookOpen, Check, ChevronsRight, Droplets, MousePointer2, Pause, Play, RotateCcw, Star, Trash2, Trophy } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
-import { CFG, NX, NY, N, Sim, referenceNpv, scoreSim, type Well } from "@/lib/games/reservoir/engine";
+import { CFG, NX, NY, N, SCENARIOS, Sim, applyScenario, referenceNpv, scoreSim, type Well } from "@/lib/games/reservoir/engine";
+import ScenarioPicker, { CompareLine } from "@/components/games/ScenarioPicker";
+import { loadProgress, recordAttempt, type Attempt, type GameProgress } from "@/lib/games/progress";
 
 const ORANGE = "#FF6B2B";
 const CYAN = "#00D4FF";
@@ -34,21 +36,30 @@ export default function ReservoirGame() {
   const [refNpv, setRefNpv] = useState(0);
   const [lb, setLb] = useState<LbRow[]>([]);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error" | "login">("idle");
+  const [scenId, setScenId] = useState("channel");
+  const [progress, setProgress] = useState<GameProgress>({});
+  const [prev, setPrev] = useState<Attempt | undefined>(undefined);
+  const [tipOpen, setTipOpen] = useState(false);
+  useEffect(() => { setProgress(loadProgress("reservoir")); }, []);
 
-  const loadLb = useCallback(async () => {
-    const { data } = await supabase.from("game_runs").select("full_name, score, stars").eq("game", "reservoir").order("score", { ascending: false }).limit(10);
+  const loadLb = useCallback(async (sc: string = scenId) => {
+    let q = supabase.from("game_runs").select("full_name, score, stars").eq("game", "reservoir");
+    q = sc === "channel" ? q.or("stats->>scenario.eq.channel,stats->>scenario.is.null") : q.eq("stats->>scenario", sc);
+    const { data } = await q.order("score", { ascending: false }).limit(10);
     setLb((data as LbRow[] | null) ?? []);
-  }, [supabase]);
-  useEffect(() => { loadLb(); }, [loadLb]);
+  }, [supabase, scenId]);
+  useEffect(() => { loadLb(scenId); }, [loadLb, scenId]);
 
   const flash = useCallback((t: string) => {
     setToast(t);
     setTimeout(() => setToast((c) => (c === t ? null : c)), 2600);
   }, []);
 
-  const start = () => {
-    simRef.current = new Sim(Math.floor(Math.random() * 90000) + 1);
-    setTool("I"); setLayer("sw"); setSel(null); setRunning(false); setSpeed(1); setSaveState("idle");
+  const start = (id: string = scenId, seed?: number) => {
+    applyScenario(id);
+    setScenId(id);
+    simRef.current = new Sim(seed ?? Math.floor(Math.random() * 90000) + 1);
+    setTool("I"); setLayer("sw"); setSel(null); setRunning(false); setSpeed(1); setSaveState("idle"); setTipOpen(false);
     setScreen("play");
   };
 
@@ -70,10 +81,18 @@ export default function ReservoirGame() {
   /* bitəndə nəticə */
   useEffect(() => {
     if (screen === "play" && sim?.done) {
-      const t = setTimeout(() => { setRefNpv(referenceNpv(sim.seed)); setScreen("result"); }, 900);
+      const t = setTimeout(() => {
+        applyScenario(scenId);
+        const rn = referenceNpv(sim.seed);
+        setRefNpv(rn);
+        const r = scoreSim(sim, rn);
+        setPrev(recordAttempt("reservoir", scenId, r.score, r.stars));
+        setProgress(loadProgress("reservoir"));
+        setScreen("result");
+      }, 900);
       return () => clearTimeout(t);
     }
-  }, [screen, sim, sim?.done]);
+  }, [screen, sim, sim?.done, scenId]);
 
   const placeAt = (x: number, y: number) => {
     const s = simRef.current;
@@ -107,16 +126,16 @@ export default function ReservoirGame() {
     if (!user) { setSaveState("login"); return; }
     const { error } = await supabase.rpc("submit_game_score", {
       p_game: "reservoir", p_score: score, p_stars: stars,
-      p_stats: { npv: Math.round(s.npv), rf: Math.round(s.recovery * 1000) / 10, wells: s.wells.length, yearsBelowPb: Math.round(s.yearsBelowPb * 10) / 10 },
+      p_stats: { scenario: scenId, npv: Math.round(s.npv), rf: Math.round(s.recovery * 1000) / 10, wells: s.wells.length, yearsBelowPb: Math.round(s.yearsBelowPb * 10) / 10 },
     });
     if (error) { setSaveState("error"); return; }
     setSaveState("saved");
     loadLb();
   }
 
-  if (screen === "intro") return <Intro lb={lb} onStart={start} />;
+  if (screen === "intro") return <Intro lb={lb} progress={progress} scenId={scenId} onPick={(id) => start(id)} onLb={loadLb} />;
   if (!sim) return null;
-  if (screen === "result") return <ResultView sim={sim} refNpv={refNpv} lb={lb} saveState={saveState} onSave={save} onRetry={start} />;
+  if (screen === "result") return <ResultView sim={sim} refNpv={refNpv} lb={lb} saveState={saveState} onSave={save} scenId={scenId} prev={prev} onSame={() => start(scenId, sim.seed)} onNew={() => start(scenId)} onMenu={() => setScreen("intro")} onNext={(id) => start(id)} />;;
 
   const selWell = sim.wells.find((w) => w.id === sel) ?? null;
   const last = sim.history[sim.history.length - 1];
@@ -132,6 +151,7 @@ export default function ReservoirGame() {
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <Link href="/game" className="flex items-center gap-1.5 text-[13px] text-white/45 transition hover:text-white"><ArrowLeft size={15} /> Oyunlar</Link>
           <h1 className="ld-heading text-[1.15rem] font-bold">Rezervuar Mühəndisi</h1>
+          <span className="rounded-full px-2.5 py-1 text-[11.5px] font-semibold" style={{ background: `${CYAN}1c`, color: CYAN }}>{SCENARIOS.find((x) => x.id === scenId)?.title}</span>
           <span className="rounded-full border border-white/10 px-2.5 py-1 text-[11.5px] text-white/50">İl {f1(sim.t)} / {CFG.years}</span>
           <div className="ml-auto flex items-center gap-2">
             <button onClick={() => (canRun ? setRunning((r) => !r) : flash("Ən azı 1 hasilat quyusu lazımdır."))} disabled={sim.done} className={`ld-btn flex items-center gap-2 px-5 py-2.5 text-[13.5px] disabled:opacity-40 ${running ? "ld-btn-ghost !font-semibold" : "ld-btn-primary"}`}>
@@ -163,9 +183,13 @@ export default function ReservoirGame() {
               <ReservoirMap sim={sim} layer={layer} tool={tool} sel={sel} onCell={placeAt} onSelect={(id) => { setTool("select"); setSel(id); }} />
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[11px] text-white/40">
                 <LayerLegend layer={layer} />
-                <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-0 border-l-2 border-dashed border-white/60" /> Qırılma (qismən möhürlənmiş)</span>
+                <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-0 border-l-2 border-dashed border-white/60" /> Qırılma (yalnız boşluqdan keçid)</span>
                 <span>Budcə: <b className="text-white/70">{f0(sim.budgetLeft)}</b> / {CFG.budget} M$ · Quyu: {sim.wells.length}/{CFG.maxWells}</span>
               </div>
+            </div>
+            <div className="ld-card rounded-2xl p-3.5">
+              <button onClick={() => setTipOpen((o) => !o)} aria-expanded={tipOpen} className="flex w-full items-center justify-between text-[12.5px] font-semibold text-white/65"><span>Məsləhətçi</span><span className="text-white/35">{tipOpen ? "Gizlət" : "Göstər"}</span></button>
+              {tipOpen && <p className="mt-2 text-[12.5px] leading-relaxed text-white/55">{advice(sim, scenId)}</p>}
             </div>
             {!started && <p className="rounded-2xl bg-white/[0.04] px-4 py-3 text-[12.5px] leading-relaxed text-white/50">Xəritəyə toxunaraq quyu yerləşdir. <b className="text-white/70">Qaydalar:</b> quyular arasında ən azı {CFG.minSpacing} xana, yüksək keçiricilikli kanaldan (sarı zolaq) və qırılmadan ehtiyatla istifadə et. Simulyasiya başlayandan sonra da yeni quyu qazmaq (infill) və vurma sürətini dəyişmək olar.</p>}
           </div>
@@ -265,15 +289,19 @@ function ReservoirMap({ sim, layer, tool, sel, onCell, onSelect }: { sim: Sim; l
     const y = Math.min(NY - 1, Math.max(0, Math.floor(((e.clientY - r.top) / r.height) * NY)));
     onCell(x, y);
   };
-  const { faultX, faultGap } = sim.field;
+  const { faultX, faultGap, fault2 } = sim.field;
   const px = (v: number, n: number) => `${((v + 0.5) / n) * 100}%`;
 
   return (
     <div className={`relative overflow-hidden rounded-2xl ${tool === "select" ? "cursor-pointer" : "cursor-crosshair"}`} style={{ aspectRatio: `${NX} / ${NY}` }} onClick={handle} role="application" aria-label="Rezervuar xəritəsi">
       <canvas ref={ref} width={NX} height={NY} className="h-full w-full" style={{ imageRendering: "auto" }} />
-      {/* qırılma */}
-      <div className="pointer-events-none absolute border-l-2 border-dashed border-white/60" style={{ left: px(faultX, NX), top: 0, height: `${(faultGap[0] / NY) * 100}%` }} />
-      <div className="pointer-events-none absolute border-l-2 border-dashed border-white/60" style={{ left: px(faultX, NX), top: `${((faultGap[1] + 1) / NY) * 100}%`, bottom: 0 }} />
+      {/* qırılmalar */}
+      {[faultX >= 0 ? { x: faultX, gap: faultGap } : null, fault2 ?? null].map((f, i) => f && (
+        <div key={i}>
+          <div className="pointer-events-none absolute border-l-2 border-dashed border-white/60" style={{ left: px(f.x, NX), top: 0, height: `${(f.gap[0] / NY) * 100}%` }} />
+          <div className="pointer-events-none absolute border-l-2 border-dashed border-white/60" style={{ left: px(f.x, NX), top: `${((f.gap[1] + 1) / NY) * 100}%`, bottom: 0 }} />
+        </div>
+      ))}
       {/* şəbəkə nöqtələri */}
       {sim.wells.map((w) => {
         const inj = w.type === "I";
@@ -359,7 +387,7 @@ const Mini = ({ label, value }: { label: string; value: string }) => (
 
 /* ───────── giriş ───────── */
 
-function Intro({ lb, onStart }: { lb: LbRow[]; onStart: () => void }) {
+function Intro({ lb, progress, scenId, onPick, onLb }: { lb: LbRow[]; progress: GameProgress; scenId: string; onPick: (id: string) => void; onLb: (id: string) => void }) {
   return (
     <div className="ld-page relative min-h-[calc(100dvh-4rem)] overflow-hidden pb-20">
       <div className="ld-aurora pointer-events-none absolute inset-x-0 top-0 h-[460px] opacity-70" />
@@ -386,20 +414,21 @@ function Intro({ lb, onStart }: { lb: LbRow[]; onStart: () => void }) {
             <div className="ld-card rounded-3xl p-6">
               <p className="mb-3 text-[13px] font-bold text-white/70">Xal necə hesablanır</p>
               <ul className="space-y-2 text-[13px] text-white/55">
-                <Li>NPV, standart xətti sxemlə müqayisədə (650)</Li>
+                <Li>NPV, tipik sxemlərin ən yaxşısı ilə müqayisədə (650)</Li>
                 <Li>Neft çıxarma əmsalı (200)</Li>
                 <Li>Təzyiq idarəsi: pb-dən yuxarı qalma müddəti (150)</Li>
               </ul>
             </div>
             <div className="ld-card rounded-3xl p-6">
-              <p className="mb-3 flex items-center gap-2 text-[13px] font-bold text-white/70"><Trophy size={14} className="text-[#FBBF24]" /> Liderlər</p>
-              {lb.length === 0 ? <p className="text-[12.5px] text-white/35">Hələ nəticə yoxdur.</p> : (
+              <p className="mb-2 flex items-center gap-2 text-[13px] font-bold text-white/70"><Trophy size={14} className="text-[#FBBF24]" /> Liderlər</p>
+              <div className="mb-3 flex flex-wrap gap-1.5">{SCENARIOS.map((x) => <button key={x.id} onClick={() => onLb(x.id)} aria-pressed={scenId === x.id} className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${scenId === x.id ? "border-white/40 bg-white/12 text-white" : "border-white/10 text-white/45 hover:text-white"}`}>{x.title}</button>)}</div>
+              {lb.length === 0 ? <p className="text-[12.5px] text-white/35">Bu ssenarida hələ nəticə yoxdur.</p> : (
                 <ol className="space-y-1.5 text-[13px]">{lb.slice(0, 5).map((r, i) => <li key={i} className="flex items-center gap-2"><span className="w-5 text-white/35">{i + 1}</span><span className="flex-1 truncate">{r.full_name}</span><Stars n={r.stars} /><span className="w-10 text-right font-bold text-[#FF6B2B]">{r.score}</span></li>)}</ol>
               )}
             </div>
           </div>
         </div>
-        <button onClick={onStart} className="ld-btn ld-btn-primary mt-8 px-8 py-4 text-[15px]">Yatağı aç <ArrowRight size={17} /></button>
+        <div className="mt-10"><ScenarioPicker scenarios={SCENARIOS} progress={progress} accent={CYAN} onStart={onPick} /></div>
       </div>
     </div>
   );
@@ -408,8 +437,10 @@ const Li = ({ children }: { children: React.ReactNode }) => <li className="flex 
 
 /* ───────── nəticə ───────── */
 
-function ResultView({ sim, refNpv, lb, saveState, onSave, onRetry }: { sim: Sim; refNpv: number; lb: LbRow[]; saveState: "idle" | "saving" | "saved" | "error" | "login"; onSave: (score: number, stars: number) => void; onRetry: () => void }) {
+function ResultView({ sim, refNpv, lb, saveState, onSave, scenId, prev, onSame, onNew, onMenu, onNext }: { sim: Sim; refNpv: number; lb: LbRow[]; saveState: "idle" | "saving" | "saved" | "error" | "login"; onSave: (score: number, stars: number) => void; scenId: string; prev?: Attempt; onSame: () => void; onNew: () => void; onMenu: () => void; onNext: (id: string) => void }) {
   const r = useMemo(() => scoreSim(sim, refNpv), [sim, refNpv]);
+  const sc = SCENARIOS.find((x) => x.id === scenId) ?? SCENARIOS[1];
+  const nextSc = SCENARIOS[(SCENARIOS.indexOf(sc) + 1) % SCENARIOS.length];
   const producers = sim.wells.filter((w) => w.type === "P");
   const early = producers.filter((w) => w.breakthrough !== null && w.breakthrough - w.drilledAt < 3);
   const lessons: string[] = [];
@@ -426,7 +457,7 @@ function ResultView({ sim, refNpv, lb, saveState, onSave, onRetry }: { sim: Sim;
       <div className="relative mx-auto max-w-[960px] px-5 pt-10">
         <p className="ld-eyebrow mb-3" style={{ ["--ld-accent" as string]: sim.npv >= 0 ? GREEN : RED }}>20 il tamamlandı</p>
         <h1 className="text-[clamp(1.8rem,4vw,2.6rem)] font-bold leading-tight">Layihə NPV: {sim.npv >= 0 ? "+" : "−"}{f0(Math.abs(sim.npv))} M$</h1>
-        <p className="mt-3 max-w-[640px] text-[15px] leading-relaxed text-white/55">Standart xətti sxemin NPV-si {f0(refNpv)} M$ idi. Sən {f1(sim.recovery * 100)}% neft çıxardın ({f1(sim.cumOilMMbbl)} MMbbl, OOIP {f0(sim.ooipMMbbl)} MMbbl).</p>
+        <p className="mt-3 max-w-[640px] text-[15px] leading-relaxed text-white/55">Tipik sxemlərin (xətti, nöqtəvi, blok) ən yaxşısının NPV-si {f0(refNpv)} M$ idi. Sən {f1(sim.recovery * 100)}% neft çıxardın ({f1(sim.cumOilMMbbl)} MMbbl, OOIP {f0(sim.ooipMMbbl)} MMbbl).</p>
 
         <div className="mt-7 grid gap-4 md:grid-cols-2">
           <div className="ld-glass rounded-3xl p-6">
@@ -442,6 +473,7 @@ function ResultView({ sim, refNpv, lb, saveState, onSave, onRetry }: { sim: Sim;
                 </div>
               ))}
             </div>
+            <CompareLine prev={prev} score={r.score} />
             <div className="mt-5 grid grid-cols-3 gap-2">
               <Mini label="Quyu" value={`${sim.wells.length}`} />
               <Mini label="Xərc" value={`${f0(sim.capex)} M$`} />
@@ -451,6 +483,8 @@ function ResultView({ sim, refNpv, lb, saveState, onSave, onRetry }: { sim: Sim;
           <div className="ld-card rounded-3xl p-6">
             <p className="mb-3 text-[13px] font-bold text-white/70">Nələr baş verdi</p>
             <ul className="space-y-2.5 text-[13px] leading-relaxed text-white/60">{lessons.map((l, i) => <li key={i} className="flex gap-2.5"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#FBBF24]" /><span>{l}</span></li>)}</ul>
+            <p className="mb-2 mt-4 text-[12px] font-bold uppercase tracking-wider text-white/40">Növbəti cəhd üçün</p>
+            <ul className="space-y-2 text-[13px] leading-relaxed text-white/60">{sc.tips.map((t) => <li key={t} className="flex gap-2.5"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#00D4FF]" /><span>{t}</span></li>)}</ul>
             <div className="mt-4 flex flex-wrap gap-2 border-t border-white/[0.07] pt-3">
               {[["/learn/reservoir/recovery-factor-eor", "Çıxarma əmsalı"], ["/learn/reservoir/relative-permeability-saturation", "Nisbi keçiricilik"], ["/learn/reservoir/reservoir-pressure-temperature", "Təzyiq və temperatur"]].map(([h, l]) => (
                 <Link key={h} href={h} className="rounded-full border border-[#00D4FF]/30 bg-[#00D4FF]/[0.06] px-3 py-1 text-[12px] font-medium text-[#00D4FF] hover:bg-[#00D4FF]/15">{l}</Link>
@@ -462,12 +496,14 @@ function ResultView({ sim, refNpv, lb, saveState, onSave, onRetry }: { sim: Sim;
         <div className="mt-4"><Chart history={sim.history} /></div>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button onClick={onRetry} className="ld-btn ld-btn-primary px-6 py-3 text-[14px]"><RotateCcw size={15} /> Yenidən oyna</button>
+          <button onClick={onSame} className="ld-btn ld-btn-primary px-6 py-3 text-[14px]"><RotateCcw size={15} /> Eyni yatağı yenidən</button>
+          <button onClick={onNew} className="ld-btn ld-btn-ghost px-5 py-3 text-[14px] !font-semibold">Yeni yataq</button>
+          <button onClick={() => onNext(nextSc.id)} className="ld-btn ld-btn-ghost px-5 py-3 text-[14px] !font-semibold">Növbəti: {nextSc.title}</button>
           {saveState !== "saved" && <button onClick={() => onSave(r.score, r.stars)} disabled={saveState === "saving"} className="ld-btn ld-btn-ghost px-6 py-3 text-[14px] !font-semibold disabled:opacity-60"><Trophy size={15} /> {saveState === "saving" ? "Göndərilir..." : "Liderbordda saxla"}</button>}
           {saveState === "saved" && <span className="flex items-center gap-1.5 text-[13px] text-[#34D399]"><Check size={15} /> Nəticə saxlanıldı</span>}
           {saveState === "login" && <span className="text-[13px] text-[#FBBF24]">Nəticəni saxlamaq üçün <Link href="/login" className="underline">daxil ol</Link>.</span>}
           {saveState === "error" && <span className="text-[13px] text-[#F87171]">Göndərilmədi. Bir az sonra yenidən cəhd et.</span>}
-          <Link href="/game" className="ml-auto text-[13px] text-white/45 hover:text-white">Oyunlar</Link>
+          <button onClick={onMenu} className="ml-auto text-[13px] text-white/45 hover:text-white">Ssenarilər</button>
         </div>
 
         {lb.length > 0 && (
@@ -479,4 +515,18 @@ function ResultView({ sim, refNpv, lb, saveState, onSave, onRetry }: { sim: Sim;
       </div>
     </div>
   );
+}
+
+/* ───────── məsləhətçi ───────── */
+
+function advice(sim: Sim, scenId: string): string {
+  const inj = sim.wells.filter((w) => w.type === "I");
+  const prod = sim.wells.filter((w) => w.type === "P");
+  if (prod.length === 0) return "Əvvəlcə ən azı bir hasilat quyusu yerləşdir. Neft yalnız hasilat quyularından çıxır.";
+  if (inj.length === 0) return "Injektor yoxdur: təzyiq tez düşəcək və neftin çoxu qalacaq. Hasilat quyularından uzaqda bir injektor əlavə et.";
+  if (sim.p < CFG.pb) return `Təzyiq doyma təzyiqinin (${CFG.pb} bar) altındadır. Injektorların vurma sürətini artır və ya əlavə injektor qaz.`;
+  const early = prod.filter((w) => w.breakthrough !== null && w.fw > 0.6);
+  if (early.length) return `${early.map((w) => `P${w.id}`).join(", ")} quyusunda su payı yüksəkdir (${Math.round(early[0].fw * 100)}%). Ona yaxın injektorun sürətini azalt və ya quyunu bağla, qalan neft zonasına yeni quyu qaz.`;
+  if (sim.t > 3 && sim.wells.length < 4 && sim.budgetLeft > CFG.producerCost) return "Büdcənin böyük hissəsi xərclənməyib. \"Qalıq neft\" qatına bax və süpürülməmiş zonaya infill quyu qaz.";
+  return SCENARIOS.find((x) => x.id === scenId)?.tips[0] ?? "Qalıq neft qatına baxıb süpürülməmiş zonaları axtar.";
 }

@@ -14,15 +14,16 @@ export interface Formation {
   surprise: number; // faktiki - proqnoz fərqi (oyunçu əvvəlcədən bilmir)
 }
 
-export const WELL = {
+const BASE_WELL = {
   td: 3000,
   afe: 6000, // k$
   deadline: 400, // saat
   rigRate: 5, // k$/saat
   rampM: 120, // formasiya keçidində təzyiq dəyişmə məsafəsi
 };
+export const WELL: typeof BASE_WELL = { ...BASE_WELL };
 
-export const FORMATIONS: Formation[] = [
+const STANDARD_FORMATIONS: Formation[] = [
   { name: "Gil və qum", top: 0, color: "#7d6e50", hardness: 2, abrasive: 0.6, pore: 8.6, frac: 12.0, surprise: 0 },
   { name: "Şist", top: 400, color: "#4a525c", hardness: 3, abrasive: 0.7, pore: 9.0, frac: 13.0, surprise: 0 },
   { name: "Qumdaşı", top: 1100, color: "#a98550", hardness: 5, abrasive: 1.2, pore: 9.4, frac: 13.6, surprise: 0 },
@@ -30,6 +31,87 @@ export const FORMATIONS: Formation[] = [
   { name: "Təzyiqli şist", top: 2300, color: "#3b3850", hardness: 4, abrasive: 0.7, pore: 12.6, frac: 14.6, surprise: 0.4 },
   { name: "Kollektor qumdaşı", top: 2650, color: "#c4a047", hardness: 5, abrasive: 1.1, pore: 11.4, frac: 15.0, surprise: 0 },
 ];
+
+/* ───────── ssenarilər ───────── */
+
+export interface DrillScenario {
+  id: string;
+  title: string;
+  level: 1 | 2 | 3 | 4;
+  summary: string;
+  learn: string[];
+  tips: string[];
+  well: Partial<typeof BASE_WELL>;
+  formations: Formation[];
+}
+
+const F = (name: string, top: number, color: string, hardness: number, abrasive: number, pore: number, frac: number, surprise = 0): Formation => ({ name, top, color, hardness, abrasive, pore, frac, surprise });
+
+export const SCENARIOS: DrillScenario[] = [
+  {
+    id: "shallow", title: "Dayaz quyu", level: 1,
+    summary: "1800 m, yumşaq süxurlar, geniş təzyiq pəncərəsi. Əsas idarəetməni sakit öyrən.",
+    learn: ["WOB, RPM və sürət əlaqəsi", "Matkab seçimi və təmizləmə"],
+    well: { td: 1800, afe: 2800, deadline: 260 },
+    formations: [
+      F("Gil və qum", 0, "#7d6e50", 2, 0.6, 8.6, 12.0),
+      F("Şist", 350, "#4a525c", 3, 0.7, 9.0, 13.0),
+      F("Qumdaşı", 900, "#a98550", 5, 1.2, 9.4, 13.6),
+      F("Kollektor qumdaşı", 1400, "#c4a047", 4, 1.0, 9.8, 14.4),
+    ],
+    tips: ["Aşağı RPM və yüksək WOB tez qazır, amma quyunu çınqılla doldurur. Hole load artanda dövrə (circulate) et.", "Yumşaq formasiyada Tricone ucuzdur, Qumdaşıda PDC sürəti artırır."],
+  },
+  {
+    id: "standard", title: "Standart quyu", level: 2,
+    summary: "3000 m: yumşaqdan sərt karbonata, təzyiqli şist və kollektor. Gizli təzyiq artımı var.",
+    learn: ["MW-ni təzyiq pəncərəsində saxlamaq", "Casing-i düzgün anda endirmək"],
+    well: {},
+    formations: STANDARD_FORMATIONS,
+    tips: ["Təzyiqli şistə girməzdən əvvəl casing endir və MW-ni əvvəlcədən artır. Mud log qaz artımını göstərəndə gec olur.", "Sərt karbonatda Impreg bahalı və yavaşdır, amma tək matkabla keçməyə imkan verir."],
+  },
+  {
+    id: "narrow", title: "Dar təzyiq pəncərəsi", level: 3,
+    summary: "Təzyiqli şistdə məsamə və çatlama limiti çox yaxındır, proqnoz isə səhvdir.",
+    learn: ["Proqnoz ilə faktiki təzyiq fərqi", "Kick və dövriyyə itkisi arasında balans"],
+    well: { afe: 5600, deadline: 400 },
+    formations: [
+      F("Gil və qum", 0, "#7d6e50", 2, 0.6, 8.6, 12.0),
+      F("Şist", 400, "#4a525c", 3, 0.7, 9.2, 12.6),
+      F("Qumdaşı", 1100, "#a98550", 5, 1.2, 9.9, 13.2),
+      F("Sərt karbonat", 1800, "#808e9c", 8, 1.0, 11.0, 13.8),
+      F("Təzyiqli şist", 2300, "#3b3850", 4, 0.7, 12.6, 13.9, 0.7),
+      F("Kollektor qumdaşı", 2650, "#c4a047", 5, 1.1, 12.0, 14.6),
+    ],
+    tips: ["Casing shoe karbonatda endirilsə çatlama limiti 13.8 ppg olur. Şistdə faktiki məsamə təzyiqi proqnozdan 0.7 ppg yüksəkdir.", "Kick olsa quyunu bağlayıb məsamə təzyiqindən azca yuxarı kill MW ilə öldür, çatlama limitini aşma."],
+  },
+  {
+    id: "deep", title: "Dərin sərt quyu", level: 4,
+    summary: "3600 m, qalın sərt dolomit. Matkab ömrü və trip xərci əsas problemdir.",
+    learn: ["Matkab iqtisadiyyatı (ömür və trip)", "Uzun açıq quyuda ilişmə riski"],
+    well: { td: 3600, afe: 6800, deadline: 460 },
+    formations: [
+      F("Gil və qum", 0, "#7d6e50", 2, 0.6, 8.6, 12.0),
+      F("Şist", 450, "#4a525c", 3, 0.7, 9.0, 13.0),
+      F("Qumdaşı", 1200, "#a98550", 5, 1.2, 9.4, 13.6),
+      F("Sərt karbonat", 1900, "#808e9c", 8, 1.0, 10.2, 14.0),
+      F("Dolomit", 2500, "#9aa3ad", 9, 1.5, 10.8, 14.2),
+      F("Təzyiqli şist", 3000, "#3b3850", 4, 0.7, 12.6, 14.6, 0.4),
+      F("Kollektor qumdaşı", 3300, "#c4a047", 5, 1.1, 11.8, 15.2),
+    ],
+    tips: ["Dolomitdə PDC tez zədələnir. Impreg yavaşdır, amma trip sayını azaldır. Trip xərcini dərinlik artırır.", "Casing-i çox tez endirmə: pul və vaxt gedir. Yalnız MW çatlama limitinə yaxınlaşanda endir."],
+  },
+];
+
+export const FORMATIONS: Formation[] = [...STANDARD_FORMATIONS];
+
+/** Ssenarini tətbiq et (FORMATIONS və WELL yerində dəyişdirilir). */
+export function applyDrillScenario(id: string): DrillScenario {
+  const sc = SCENARIOS.find((x) => x.id === id) ?? SCENARIOS[1];
+  Object.assign(WELL, BASE_WELL, sc.well);
+  FORMATIONS.length = 0;
+  FORMATIONS.push(...sc.formations);
+  return sc;
+}
 
 export const BITS: Record<BitType, { name: string; short: string; cost: number; wear: number; eff: (h: number) => number; hint: string }> = {
   tricone: {
@@ -70,7 +152,7 @@ export interface GameState {
   mw: number; // ppg
   bit: BitType;
   bitHealth: number; // 0-100
-  shoes: number[]; // casing башмак dərinlikləri
+  shoes: number[]; // casing shoe dərinlikləri
   holeLoad: number; // 0-100 (çıxarılmamış çınqıl)
   kick: number; // 0-100
   loss: number; // 0-100
@@ -81,6 +163,7 @@ export interface GameState {
   seed: number;
   incidents: Incident[];
   counts: { kick: number; stuck: number; loss: number; bits: number; wellControlFails: number };
+  startSeed: number;
   trace: { d: number; rop: number }[];
   lastRop: number;
 }
@@ -128,7 +211,7 @@ export const fracAtDepth = (depth: number) => formationAt(depth).frac;
 export function lastShoe(s: Pick<GameState, "shoes">): number {
   return s.shoes.length ? s.shoes[s.shoes.length - 1] : 0;
 }
-/** Açıq quyu üçün çatlama limiti: башмак altındakı ən zəif nöqtə */
+/** Açıq quyu üçün çatlama limiti: shoe altındakı ən zəif nöqtə */
 export function fracLimit(s: Pick<GameState, "shoes">): number {
   return fracAtDepth(lastShoe(s));
 }
@@ -157,7 +240,7 @@ export function initialState(seed = Date.now() % 100000): GameState {
     shoes: [], holeLoad: 0, kick: 0, loss: 0, stuckTries: 0,
     pending: null, status: "running", endReason: "", seed,
     incidents: [], counts: { kick: 0, stuck: 0, loss: 0, bits: 1, wellControlFails: 0 },
-    trace: [], lastRop: 0,
+    trace: [], lastRop: 0, startSeed: seed,
   };
 }
 
@@ -329,7 +412,7 @@ export function casingCost(depth: number) {
 export function canSetCasing(s: GameState): { ok: boolean; why?: string } {
   if (s.shoes.length >= MAX_CASINGS) return { ok: false, why: "Maksimum 2 aralıq casing endirmək olar." };
   if (s.depth < 300) return { ok: false, why: "Casing üçün ən azı 300 m qazın." };
-  if (s.depth < lastShoe(s) + 200) return { ok: false, why: "Əvvəlki башмак ilə ən azı 200 m fərq olmalıdır." };
+  if (s.depth < lastShoe(s) + 200) return { ok: false, why: "Əvvəlki shoe ilə ən azı 200 m fərq olmalıdır." };
   return { ok: true };
 }
 export function setCasing(prev: GameState): GameState {
@@ -342,7 +425,7 @@ export function setCasing(prev: GameState): GameState {
   s.shoes.push(Math.round(s.depth));
   s.holeLoad = 0;
   s.loss = 0;
-  log(s, "info", `Casing башмак ${Math.round(s.depth)} m-də endirildi. Çatlama limiti ${fracLimit(s).toFixed(1)} ppg oldu.`, LESSONS.casing);
+  log(s, "info", `Casing shoe ${Math.round(s.depth)} m-də endirildi. Çatlama limiti ${fracLimit(s).toFixed(1)} ppg oldu.`, LESSONS.casing);
   checkLimits(s);
   return s;
 }

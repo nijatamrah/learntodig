@@ -78,6 +78,59 @@ function rng(seed: number) {
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+/* ───────── ssenarilər ───────── */
+
+type EvKind = "water" | "compressor" | "load" | "waterCap";
+export interface ProdScenario {
+  id: string;
+  title: string;
+  level: 1 | 2 | 3 | 4;
+  summary: string;
+  learn: string[];
+  tips: string[];
+  gasCap: number;
+  waterCap: number;
+  wcBase: number;
+  wcSpan: number;
+  prMul: number;
+  events: { kind: EvKind; day: number; jitter: number }[];
+}
+
+export const SCENARIOS: ProdScenario[] = [
+  {
+    id: "training", title: "Sakit növbə", level: 1,
+    summary: "Az nasazlıq, geniş qurğu limitləri. Choke və qaz-liftin təsirini sakit öyrən.",
+    learn: ["Nodal analiz: IPR ilə VLP kəsişməsi", "Qaz-liftin debiti necə artırması"],
+    gasCap: 11000, waterCap: 8000, wcBase: 0.05, wcSpan: 0.15, prMul: 1,
+    events: [{ kind: "water", day: 12, jitter: 3 }],
+    tips: ["Hər quyuda qaz-lifti addım-addım artır və Nodal qrafikdə kəsişmə nöqtəsinin necə yuxarı getdiyini izlə.", "Qaz-lift artdıqca fayda azalır. Əlavə 100 Mscf/d bir neçə stb/d verəndə dayan."],
+  },
+  {
+    id: "standard", title: "Standart platforma", level: 2,
+    summary: "Su basması, kompressor nasazlığı, boğulma və su təmizləmə problemi bir ayda.",
+    learn: ["Hadisəyə tez reaksiya", "Qurğu limitləri daxilində optimallaşdırma"],
+    gasCap: CFG.gasCap, waterCap: CFG.waterCap, wcBase: 0.05, wcSpan: 0.22, prMul: 1,
+    events: [{ kind: "water", day: 5, jitter: 3 }, { kind: "compressor", day: 11, jitter: 3 }, { kind: "load", day: 16, jitter: 3 }, { kind: "waterCap", day: 21, jitter: 3 }, { kind: "water", day: 25, jitter: 2 }],
+    tips: ["Kompressor tripində ilk növbədə ən az qazanc verən quyuların qaz-liftini kəs.", "Su limiti düşəndə su payı ən yüksək quyunun choke-unu azalt, neft itkisi minimum olur."],
+  },
+  {
+    id: "gaslimit", title: "Qaz qıtlığı", level: 3,
+    summary: "Kompressor gücü demək olar yarıdır. Qaz-lifti hansı quyuya verəcəyini seçməlisən.",
+    learn: ["Məhdud qazın quyular arasında bölünməsi", "Marjinal fayda: hansı quyu qazı daha yaxşı çevirir"],
+    gasCap: 6500, waterCap: 6000, wcBase: 0.1, wcSpan: 0.3, prMul: 1,
+    events: [{ kind: "compressor", day: 8, jitter: 2 }, { kind: "water", day: 13, jitter: 2 }, { kind: "load", day: 18, jitter: 3 }, { kind: "compressor", day: 24, jitter: 2 }],
+    tips: ["Qaz-lift ən çox aşağı su payı və yüksək PI-li quyuda fayda verir. Marjinal faydaya (Slider altındakı rəqəm) bax.", "Təbii qaz da kompressor gücündən istifadə edir: hasilat artdıqca qaz-lift üçün yer azalır."],
+  },
+  {
+    id: "oldfield", title: "Qocalmış yataq", level: 4,
+    summary: "Yüksək su payı, aşağı təzyiq, kiçik su təmizləmə gücü. Boğulma təhlükəsi daimidir.",
+    learn: ["Su payı artdıqca quyunun boğulması", "Su limiti ilə neft arasında seçim"],
+    gasCap: 9000, waterCap: 4800, wcBase: 0.35, wcSpan: 0.25, prMul: 0.88,
+    events: [{ kind: "load", day: 6, jitter: 2 }, { kind: "water", day: 10, jitter: 2 }, { kind: "waterCap", day: 14, jitter: 2 }, { kind: "load", day: 19, jitter: 3 }, { kind: "water", day: 23, jitter: 2 }, { kind: "load", day: 27, jitter: 2 }],
+    tips: ["Yüksək su payında quyu üçün minimum debit yüksəkdir. Choke-u çox bağlama, yoxsa quyu boğulur.", "Su limiti sıxdırsa, su payı ən yüksək və neft debiti ən aşağı quyunu birinci boğ."],
+  },
+];
+
 /* ───────── nodal ───────── */
 
 export function iprPwf(w: Pick<Well, "pr" | "pi">, q: number) {
@@ -142,28 +195,32 @@ export class ProdSim {
   sched: { day: number; kind: "water" | "compressor" | "load" | "waterCap"; well: number }[] = [];
   lastAlarm: string | null = null;
 
-  constructor(seed: number) {
+  scenId: string;
+  gasCapBase: number;
+  waterCapBase: number;
+
+  constructor(seed: number, scenId = "standard") {
     this.seed = seed;
+    const sc = SCENARIOS.find((x) => x.id === scenId) ?? SCENARIOS[1];
+    this.scenId = sc.id;
+    this.gasCapBase = sc.gasCap;
+    this.waterCapBase = sc.waterCap;
+    this.gasCapNow = sc.gasCap;
+    this.waterCapNow = sc.waterCap;
     const r = rng(seed);
     const names = ["A-1", "A-2", "A-3", "B-1", "B-2", "B-3"];
     for (let i = 0; i < 6; i++) {
-      const pr = 235 + r() * 55;
+      const pr = (235 + r() * 55) * sc.prMul;
       const pi = 14 + r() * 24;
       this.wells.push({
         id: i, name: names[i], depth: 1900 + Math.round(r() * 900), pr, pi,
-        wc: 0.05 + r() * 0.22, gor: 250 + Math.round(r() * 450), fric: 2.5 + r() * 3,
+        wc: sc.wcBase + r() * sc.wcSpan, gor: 250 + Math.round(r() * 450), fric: 2.5 + r() * 3,
         choke: 0.6, lift: 0, liftAct: 0, state: "flowing", q: 0, qo: 0, qw: 0, pwf: pr, pwh: CFG.psep,
         cumOil: 0, downDays: 0, wcRamp: 0,
       });
     }
     const ids = [0, 1, 2, 3, 4, 5].sort(() => r() - 0.5);
-    this.sched = [
-      { day: 5 + Math.floor(r() * 3), kind: "water", well: ids[0] },
-      { day: 11 + Math.floor(r() * 3), kind: "compressor", well: -1 },
-      { day: 16 + Math.floor(r() * 3), kind: "load", well: ids[1] },
-      { day: 21 + Math.floor(r() * 3), kind: "waterCap", well: -1 },
-      { day: 25 + Math.floor(r() * 2), kind: "water", well: ids[2] },
-    ];
+    this.sched = sc.events.map((e, n) => ({ day: e.day + Math.floor(r() * (e.jitter + 1)), kind: e.kind, well: e.kind === "water" || e.kind === "load" ? ids[n % 6] : -1 }));
     this.solve();
   }
 
@@ -248,18 +305,18 @@ export class ProdSim {
         w.wcRamp = 0.28;
         this.note("warn", `${w.name}: su basması başladı, su payı sürətlə artır.`);
       } else if (e.kind === "compressor") {
-        this.gasCapNow = CFG.gasCap * 0.45; this.gasLeftDays = 3;
+        this.gasCapNow = this.gasCapBase * 0.45; this.gasLeftDays = 3;
         this.note("bad", "Kompressor trip: qaz gücü 45%-ə düşdü (3 gün). Qaz-lift və hasilatı azalt, yoxsa qaz yanacaq.");
       } else if (e.kind === "load") {
         const w = this.wells[e.well];
         if (w.state === "flowing") { w.state = "loaded"; this.trips++; this.note("bad", `${w.name}: quyu boğuldu (liquid loading). Qaz-lift artır və yenidən işə sal.`); }
       } else if (e.kind === "waterCap") {
-        this.waterCapNow = CFG.waterCap * 0.65; this.waterLeftDays = 4;
+        this.waterCapNow = this.waterCapBase * 0.65; this.waterLeftDays = 4;
         this.note("bad", "Su təmizləmə qurğusunda nasazlıq: su limiti 65%-ə düşdü (4 gün). Yüksək su payı olan quyuları boğ.");
       }
     }
-    if (this.gasLeftDays > 0 && --this.gasLeftDays === 0) { this.gasCapNow = CFG.gasCap; this.note("info", "Kompressor bərpa olundu."); }
-    if (this.waterLeftDays > 0 && --this.waterLeftDays === 0) { this.waterCapNow = CFG.waterCap; this.note("info", "Su təmizləmə qurğusu bərpa olundu."); }
+    if (this.gasLeftDays > 0 && --this.gasLeftDays === 0) { this.gasCapNow = this.gasCapBase; this.note("info", "Kompressor bərpa olundu."); }
+    if (this.waterLeftDays > 0 && --this.waterLeftDays === 0) { this.waterCapNow = this.waterCapBase; this.note("info", "Su təmizləmə qurğusu bərpa olundu."); }
 
     // su payı və təzyiq dinamikası
     for (const w of this.wells) {
@@ -353,8 +410,8 @@ function autoOptimize(sim: ProdSim) {
 }
 
 /** Əlverişli avtopilotla oyunu keçir və yığılmış mənfəəti qaytar */
-export function runAutopilot(seed: number, mode: "opt" | "base"): number {
-  const s = new ProdSim(seed);
+export function runAutopilot(seed: number, mode: "opt" | "base", scenId = "standard"): number {
+  const s = new ProdSim(seed, scenId);
   while (!s.done) {
     if (mode === "opt") autoOptimize(s);
     s.step();
@@ -379,4 +436,12 @@ export function scoreGame(sim: ProdSim, base: number, opt: number) {
       { label: "Qaydalara uyğunluq (yandırma, su)", value: compliance, max: 150 },
     ] as ScoreParts[],
   };
+}
+
+/** Qaz-liftin +step artımının marjinal faydası (stb/d neft) */
+export function liftGain(w: Well, step = CFG.liftStep): number {
+  if (w.state !== "flowing") return 0;
+  const a = operate(w, w.choke, w.liftAct).q * (1 - w.wc);
+  const b = operate(w, w.choke, w.liftAct + step).q * (1 - w.wc);
+  return b - a;
 }

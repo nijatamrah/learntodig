@@ -6,7 +6,7 @@ export const NX = 30;
 export const NY = 20;
 export const N = NX * NY;
 
-export const CFG = {
+const BASE_CFG = {
   years: 20,
   budget: 200,
   maxWells: 12,
@@ -28,6 +28,66 @@ export const CFG = {
   sor: 0.25,
   muRatio: 3, // μo/μw
 };
+
+// CFG ssenariyə görə dəyişən (mutable) cəmi
+export const CFG: typeof BASE_CFG = { ...BASE_CFG };
+
+
+/* ───────── ssenarilər ───────── */
+
+export type FieldMode = "flat" | "channel" | "faults";
+export interface ScenarioDef {
+  id: string;
+  title: string;
+  level: 1 | 2 | 3 | 4;
+  summary: string;
+  learn: string[];
+  mode: FieldMode;
+  rfTarget: number; // RF xalı üçün hədəf
+  tips: string[];
+  cfg: Partial<typeof BASE_CFG>;
+}
+
+export const SCENARIOS: ScenarioDef[] = [
+  {
+    id: "intro", title: "Təlim yatağı", level: 1, mode: "flat", rfTarget: 0.6,
+    summary: "Homogen yataq: kanal və qırılma yoxdur. Əsas qaydaları öyrənmək üçün.",
+    learn: ["Quyular arası məsafə və süpürmə", "Vurma ilə hasilat balansı (təzyiq)"],
+    cfg: { p0: 270, muRatio: 2 },
+    tips: ["Homogen yatağın hər tərəfini süpürmək üçün injektorları bir tərəfdə, hasilat quyularını digər tərəfdə düz xətt üzrə yerləşdir.", "Vurulan həcm hasilata yaxın olanda təzyiq sabit qalır."],
+  },
+  {
+    id: "channel", title: "Kanallı yataq", level: 2, mode: "channel", rfTarget: 0.6,
+    summary: "Yüksək keçiricilikli kanal və qismən möhürlənmiş qırılma. Su qısa yolla axır.",
+    learn: ["Kanalda erkən su çıxışı", "Qırılmanın axını bloklaması"],
+    cfg: {},
+    tips: ["Injektoru kanalın içinə yox, kənarına qoy ki, su hasilat quyusuna qısa yolla çatmasın.", "Su payı artan quyunu bağlayıb vurmanı azaltmaq NPV-ni qoruyur."],
+  },
+  {
+    id: "faults", title: "Bloklara bölünmüş yataq", level: 3, mode: "faults", rfTarget: 0.55,
+    summary: "İki qırılma yatağı üç bloka bölür, axın yalnız dar keçiddən gedir. Qalan neftə çatmaq üçün quyuları düşünülmüş yerləşdir.",
+    learn: ["Qırılma boşluqları və bloklararası axın", "Süpürülməmiş zonanı xəritədən tapmaq"],
+    cfg: { budget: 200, maxWells: 12 },
+    tips: ["Qırılmanın arxasında neft qalırsa (Qalıq neft qatına bax), orada ayrıca hasilat quyusu qazmaq lazımdır.", "Boşluğun yaxınlığında quyu yerləşdirmək bloklararası axını artırır."],
+  },
+  {
+    id: "heavy", title: "Özlü neft", level: 4, mode: "channel", rfTarget: 0.45,
+    summary: "Neft sudan 10 dəfə özlüdür: su neftin içindən barmaq kimi keçir.",
+    learn: ["Hərəkətlilik nisbəti (mobility ratio)", "Erkən su çıxışına rəğmən optimallaşdırma"],
+    cfg: { muRatio: 10, p0: 215 },
+    tips: ["Özlü neftdə su tez çatır, bu normaldır. Su payı yüksək quyunu tamam bağlamaq əvəzinə iqtisadi limitə qədər işlət.", "Vurma sürətini azaltmaq su cəbhəsinin yayılmasını yaxşılaşdırır."],
+  },
+];
+
+let scen: ScenarioDef = SCENARIOS[1];
+
+/** Ssenarini tətbiq et (CFG sıfırlanır, sonra üzərinə yazılır). */
+export function applyScenario(id: string): ScenarioDef {
+  scen = SCENARIOS.find((s) => s.id === id) ?? SCENARIOS[1];
+  Object.assign(CFG, BASE_CFG, scen.cfg);
+  return scen;
+}
+export const currentScenario = () => scen;
 
 export type WellType = "P" | "I";
 export interface Well {
@@ -73,6 +133,7 @@ export interface Field {
   phi: Float32Array;
   faultX: number;
   faultGap: [number, number];
+  fault2?: { x: number; gap: [number, number] };
   channel: number[]; // hər x üçün kanal mərkəzi y
 }
 
@@ -87,19 +148,24 @@ export function makeField(seed: number): Field {
   const slope = (r() - 0.5) * 0.35;
   const wob = 1 + r() * 2;
   const channel = Array.from({ length: NX }, (_, x) => clamp(y0 + slope * (x - 15) + wob * Math.sin(x / 4 + r()), 2, NY - 3));
-  const faultX = 12 + Math.floor(r() * 6);
+  const mode = scen.mode;
+  const faultX = mode === "flat" ? -1 : mode === "faults" ? 9 + Math.floor(r() * 3) : 12 + Math.floor(r() * 6);
   const gapY = 3 + Math.floor(r() * (NY - 10));
+  const gapEnd = gapY + (mode === "faults" ? 1 : 3);
+  const fault2 = mode === "faults" ? { x: 19 + Math.floor(r() * 3), gap: [4 + Math.floor(r() * (NY - 12)), 0] as [number, number] } : undefined;
+  if (fault2) fault2.gap[1] = fault2.gap[0] + 1;
   for (let y = 0; y < NY; y++) {
     for (let x = 0; x < NX; x++) {
-      let kv = 80 * Math.exp(noise(x, y));
+      let kv = 80 * Math.exp(mode === "flat" ? 0.35 * noise(x, y) : noise(x, y));
       const d = Math.abs(y - channel[x]);
-      kv *= 1 + 5 * Math.exp(-((d / 1.6) ** 2));
-      if (x === faultX && (y < gapY || y > gapY + 3)) kv *= 0.015;
-      k[idx(x, y)] = clamp(kv, 1, 900);
+      if (mode !== "flat") kv *= 1 + 5 * Math.exp(-((d / 1.6) ** 2));
+      if (x === faultX && (y < gapY || y > gapEnd)) kv *= mode === "faults" ? 0.0006 : 0.015;
+      if (fault2 && x === fault2.x && (y < fault2.gap[0] || y > fault2.gap[1])) kv *= 0.0006;
+      k[idx(x, y)] = clamp(kv, 0.02, 900);
       phi[idx(x, y)] = clamp(0.13 + 0.045 * Math.log(Math.max(1, kv) / 80) + 0.02 * noise(y, x), 0.08, 0.28);
     }
   }
-  return { k, phi, faultX, faultGap: [gapY, gapY + 3], channel };
+  return { k, phi, faultX, faultGap: [gapY, gapEnd], fault2, channel };
 }
 
 /* ── fraksiya axını ── */
@@ -362,20 +428,27 @@ export interface ScoreResult {
   refNpv: number;
 }
 
-/** Standart xətti sxem (3 injektor + 3 hasilat) ilə müqayisə üçün NPV */
+/** Müqayisə üçün NPV: üç tipik sxemin ən yaxşısı (xətti, nöqtəvi, blok üzrə). */
 export function referenceNpv(seed: number): number {
-  const s = new Sim(seed);
-  s.addWell("I", 3, 4); s.addWell("I", 3, 10); s.addWell("I", 3, 16);
-  s.addWell("P", 26, 4); s.addWell("P", 26, 10); s.addWell("P", 26, 16);
-  s.wells.filter((w) => w.type === "I").forEach((w) => { w.rate = 2.4; });
-  while (!s.done) s.step(1 / 12);
-  return s.npv;
+  const plans: ((s: Sim) => void)[] = [
+    (s) => { [4, 10, 16].forEach((y) => s.addWell("I", 3, y)); [4, 10, 16].forEach((y) => s.addWell("P", 26, y)); s.wells.filter((w) => w.type === "I").forEach((w) => { w.rate = 2.4; }); },
+    (s) => { s.addWell("I", 8, 5); s.addWell("I", 8, 15); s.addWell("I", 20, 10); s.addWell("P", 14, 10); s.addWell("P", 24, 4); s.addWell("P", 24, 16); s.addWell("P", 3, 10); },
+    (s) => { [3, 14, 24].forEach((x) => s.addWell("I", x, 10)); [[7, 5], [7, 15], [17, 5], [17, 15], [27, 10]].forEach(([x, y]) => s.addWell("P", x, y)); s.wells.filter((w) => w.type === "I").forEach((w) => { w.rate = 1.6; }); },
+  ];
+  let best = -Infinity;
+  for (const f of plans) {
+    const s = new Sim(seed);
+    f(s);
+    while (!s.done) s.step(1 / 12);
+    best = Math.max(best, s.npv);
+  }
+  return best;
 }
 
 export function scoreSim(sim: Sim, refNpv: number): ScoreResult {
-  const target = Math.max(100, refNpv * 1.15);
+  const target = Math.max(100, refNpv * 1.05);
   const npvPart = Math.round(clamp(sim.npv / target, 0, 1) * 650);
-  const recPart = Math.round(clamp(sim.recovery / 0.6, 0, 1) * 200);
+  const recPart = Math.round(clamp(sim.recovery / scen.rfTarget, 0, 1) * 200);
   const pressPart = Math.round(clamp(1 - sim.yearsBelowPb / CFG.years, 0, 1) * 150);
   const score = npvPart + recPart + pressPart;
   return {

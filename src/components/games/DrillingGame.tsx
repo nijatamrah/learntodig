@@ -6,8 +6,10 @@ import {
   AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Check, ChevronsRight, Gauge, Layers, Pause, Play, RotateCcw, Shield, Star, Trophy, Wrench, X,
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
+import ScenarioPicker, { CompareLine } from "@/components/games/ScenarioPicker";
+import { loadProgress, recordAttempt, type Attempt, type GameProgress } from "@/lib/games/progress";
 import {
-  BITS, FORMATIONS, MAX_CASINGS, PROD_CASING_COST, WELL, canSetCasing, casingCost, circulate, completeWell, computeRop, fixLoss, formationAt,
+  BITS, FORMATIONS, MAX_CASINGS, SCENARIOS, applyDrillScenario, PROD_CASING_COST, WELL, canSetCasing, casingCost, circulate, completeWell, computeRop, fixLoss, formationAt,
   fracLimit, freePipe, initialState, killWell, lastShoe, poreAt, prognosisPoreAt, scoreOf, setCasing, setControls, sidpp, step, toFt, tripBit,
   tripTime, type BitType, type GameState,
 } from "@/lib/games/drilling/engine";
@@ -28,7 +30,7 @@ const AMBER = "#FBBF24";
 
 interface LbRow { full_name: string; score: number; stars: number }
 
-type Screen = "intro" | "play" | "result";
+type Screen = "intro" | "brief" | "play" | "result";
 
 export default function DrillingGame() {
   const supabase = useMemo(() => createClient(), []);
@@ -41,11 +43,18 @@ export default function DrillingGame() {
   const [lb, setLb] = useState<LbRow[]>([]);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error" | "login">("idle");
 
-  const loadLb = useCallback(async () => {
-    const { data } = await supabase.from("game_runs").select("full_name, score, stars").eq("game", "drilling").order("score", { ascending: false }).limit(10);
+  const [scenId, setScenId] = useState("standard");
+  const [progress, setProgress] = useState<GameProgress>({});
+  const [prev, setPrev] = useState<Attempt | undefined>(undefined);
+  useEffect(() => { setProgress(loadProgress("drilling")); }, []);
+
+  const loadLb = useCallback(async (sc: string = scenId) => {
+    let q = supabase.from("game_runs").select("full_name, score, stars").eq("game", "drilling");
+    q = sc === "standard" ? q.or("stats->>scenario.eq.standard,stats->>scenario.is.null") : q.eq("stats->>scenario", sc);
+    const { data } = await q.order("score", { ascending: false }).limit(10);
     setLb((data as LbRow[] | null) ?? []);
-  }, [supabase]);
-  useEffect(() => { loadLb(); }, [loadLb]);
+  }, [supabase, scenId]);
+  useEffect(() => { loadLb(scenId); }, [loadLb, scenId]);
 
   /* zaman döngüsü */
   useEffect(() => {
@@ -58,13 +67,26 @@ export default function DrillingGame() {
   useEffect(() => {
     if (screen === "play" && g.status !== "running") {
       setRunning(false);
-      const t = setTimeout(() => setScreen("result"), 1100);
+      const t = setTimeout(() => {
+        const r = scoreOf(g);
+        setPrev(recordAttempt("drilling", scenId, r.score, r.stars));
+        setProgress(loadProgress("drilling"));
+        setScreen("result");
+      }, 1100);
       return () => clearTimeout(t);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, g.status]);
 
-  const start = () => {
-    setG(initialState());
+  const pick = (id: string) => {
+    applyDrillScenario(id);
+    setScenId(id);
+    setScreen("brief");
+  };
+
+  const start = (seed?: number) => {
+    applyDrillScenario(scenId);
+    setG(initialState(seed));
     setSaveState("idle");
     setRunning(false);
     setSpeed(1);
@@ -81,15 +103,16 @@ export default function DrillingGame() {
       p_game: "drilling",
       p_score: result.score,
       p_stars: result.stars,
-      p_stats: { hours: Math.round(g.hours), spend: Math.round(g.spend), ...g.counts },
+      p_stats: { scenario: scenId, hours: Math.round(g.hours), spend: Math.round(g.spend), ...g.counts },
     });
     if (error) { setSaveState("error"); return; }
     setSaveState("saved");
     loadLb();
   }
 
-  if (screen === "intro") return <Intro lb={lb} onStart={start} />;
-  if (screen === "result") return <ResultView g={g} result={result} lb={lb} saveState={saveState} onSave={save} onRetry={start} />;
+  if (screen === "intro") return <Intro lb={lb} progress={progress} scenId={scenId} onPick={pick} onLb={(id) => { setScenId(id); loadLb(id); }} />;
+  if (screen === "brief") return <Brief lb={lb} scenId={scenId} onStart={() => start()} onBack={() => setScreen("intro")} />;
+  if (screen === "result") return <ResultView g={g} result={result} lb={lb} saveState={saveState} onSave={save} scenId={scenId} prev={prev} onSame={() => start(g.startSeed)} onMenu={() => setScreen("intro")} onNext={(id) => pick(id)} />;
 
   /* ───────── oyun ekranı ───────── */
   const pore = poreAt(g.depth);
@@ -248,7 +271,7 @@ function WellScene({ g }: { g: GameState }) {
           <rect x={cx - widths[i] / 2 - 2} y={TOP} width="3" height={yOf(d) - TOP} fill="#9aa8bd" />
           <rect x={cx + widths[i] / 2 - 1} y={TOP} width="3" height={yOf(d) - TOP} fill="#9aa8bd" />
           <rect x={cx - widths[i] / 2 - 2} y={yOf(d) - 1} width={widths[i] + 5} height="3" fill={GREEN} />
-          <text x={cx + widths[i] / 2 + 6} y={yOf(d) + 3} fontSize="8" fill={GREEN}>башмак {d} m</text>
+          <text x={cx + widths[i] / 2 + 6} y={yOf(d) + 3} fontSize="8" fill={GREEN}>shoe {d} m</text>
         </g>
       ))}
       {/* çınqıl */}
@@ -328,7 +351,7 @@ function PressureChart({ g, pore, frac }: { g: GameState; pore: number; frac: nu
       {/* açıq quyu üçün effektiv limit */}
       <line x1={xOf(frac)} x2={xOf(frac)} y1={shoeY} y2={Math.max(shoeY + 2, bitY)} stroke={RED} strokeWidth="2.5" />
       <line x1={xOf(frac)} x2={xOf(frac)} y1={Math.max(bitY, shoeY)} y2={TOP + H} stroke={RED} strokeOpacity="0.45" strokeWidth="1.5" strokeDasharray="4 3" />
-      {/* casing башмак */}
+      {/* casing shoe */}
       {g.shoes.map((d) => (
         <g key={d}>
           <line x1={padL} x2={W - padR} y1={yOf(d)} y2={yOf(d)} stroke={GREEN} strokeOpacity="0.6" strokeDasharray="2 3" />
@@ -560,7 +583,7 @@ function CasingDialog({ g, onClose, onConfirm }: { g: GameState; onClose: () => 
     <Modal onClose={onClose} tone={GREEN} wide>
       <h2 className="text-[1.2rem] font-bold">Casing endir: {Math.round(g.depth)} m</h2>
       <p className="mt-2 text-[13.5px] leading-relaxed text-white/55">
-        Башмак {Math.round(g.depth)} m-də qalacaq. Bundan sonra açıq quyunun çatlama limiti <b className="text-white/85">{newLimit.toFixed(1)} ppg</b> olacaq (indi {fracLimit(g).toFixed(1)}). Yuxarıdakı zəif formasiyalar izolə olunur, yüksək MW işlətmək mümkün olur.
+        Shoe {Math.round(g.depth)} m-də qalacaq. Bundan sonra açıq quyunun çatlama limiti <b className="text-white/85">{newLimit.toFixed(1)} ppg</b> olacaq (indi {fracLimit(g).toFixed(1)}). Yuxarıdakı zəif formasiyalar izolə olunur, yüksək MW işlətmək mümkün olur.
       </p>
       <div className="mt-4 grid grid-cols-2 gap-2.5 text-center">
         <Mini label="Xərc" value={`${casingCost(g.depth)} k$`} />
@@ -590,16 +613,17 @@ function Choice({ title, sub, onClick, active }: { title: string; sub: string; o
 
 /* ───────── giriş ───────── */
 
-function Intro({ lb, onStart }: { lb: LbRow[]; onStart: () => void }) {
+function Brief({ lb, scenId, onStart, onBack }: { lb: LbRow[]; scenId: string; onStart: () => void; onBack: () => void }) {
+  const sc = SCENARIOS.find((x) => x.id === scenId) ?? SCENARIOS[1];
   return (
     <div className="ld-page relative min-h-[calc(100dvh-4rem)] overflow-hidden pb-20">
       <div className="ld-aurora pointer-events-none absolute inset-x-0 top-0 h-[460px] opacity-70" />
       <div className="relative mx-auto max-w-[980px] px-5 pt-10">
-        <Link href="/game" className="mb-6 inline-flex items-center gap-1.5 text-[13px] text-white/45 transition hover:text-white"><ArrowLeft size={15} /> Oyunlar</Link>
-        <p className="ld-eyebrow mb-3">Qazma oyunu</p>
-        <h1 className="text-[clamp(2rem,4.6vw,3rem)] font-bold leading-[1.08]">Qazma Ustası</h1>
+        <button onClick={onBack} className="mb-6 inline-flex items-center gap-1.5 text-[13px] text-white/45 transition hover:text-white"><ArrowLeft size={15} /> Ssenarilər</button>
+        <p className="ld-eyebrow mb-3">Qazmadan əvvəl brifinq</p>
+        <h1 className="text-[clamp(2rem,4.6vw,3rem)] font-bold leading-[1.08]">{sc.title}</h1>
         <p className="mt-4 max-w-[620px] text-[15.5px] leading-relaxed text-white/55">
-          {WELL.td} m dərinliyə qədər quyu qaz. WOB, RPM və məhlul çəkisini idarə et, düzgün anda casing endir, kick və ilişmə kimi problemləri həll et. Büdcə {WELL.afe} k$, vaxt {WELL.deadline} saatdır.
+          {sc.summary} Hədəf {WELL.td} m, büdcə {WELL.afe} k$, vaxt {WELL.deadline} saat.
         </p>
 
         <div className="mt-8 grid gap-4 md:grid-cols-[1.2fr_1fr]">
@@ -643,6 +667,10 @@ function Intro({ lb, onStart }: { lb: LbRow[]; onStart: () => void }) {
             </div>
           </div>
         </div>
+        <div className="ld-card mt-4 rounded-3xl p-5">
+          <p className="mb-2 text-[13px] font-bold text-white/70">Bu ssenarida diqqət et</p>
+          <ul className="space-y-2 text-[13px] leading-relaxed text-white/55">{sc.tips.map((t) => <Rule key={t}>{t}</Rule>)}</ul>
+        </div>
         <button onClick={onStart} className="ld-btn ld-btn-primary mt-8 px-8 py-4 text-[15px]">Qazmağa başla <ArrowRight size={17} /></button>
       </div>
     </div>
@@ -655,7 +683,9 @@ function Stars({ n }: { n: number }) {
 
 /* ───────── nəticə ───────── */
 
-function ResultView({ g, result, lb, saveState, onSave, onRetry }: { g: GameState; result: ReturnType<typeof scoreOf>; lb: LbRow[]; saveState: "idle" | "saving" | "saved" | "error" | "login"; onSave: () => void; onRetry: () => void }) {
+function ResultView({ g, result, lb, saveState, onSave, scenId, prev, onSame, onMenu, onNext }: { g: GameState; result: ReturnType<typeof scoreOf>; lb: LbRow[]; saveState: "idle" | "saving" | "saved" | "error" | "login"; onSave: () => void; scenId: string; prev?: Attempt; onSame: () => void; onMenu: () => void; onNext: (id: string) => void }) {
+  const sc = SCENARIOS.find((x) => x.id === scenId) ?? SCENARIOS[1];
+  const nextSc = SCENARIOS[(SCENARIOS.indexOf(sc) + 1) % SCENARIOS.length];
   const won = g.status === "won";
   const lessons = Array.from(new Map(g.incidents.filter((i) => i.lesson).map((i) => [i.lesson!.href, i.lesson!])).values());
   return (
@@ -675,6 +705,7 @@ function ResultView({ g, result, lb, saveState, onSave, onRetry }: { g: GameStat
               </div>
               <div className="flex gap-1">{[1, 2, 3].map((i) => <Star key={i} size={26} className={won && i <= result.stars ? "text-[#FBBF24]" : "text-white/15"} fill={won && i <= result.stars ? "currentColor" : "none"} />)}</div>
             </div>
+            <CompareLine prev={prev} score={result.score} />
             <div className="mt-5 space-y-3">
               {result.parts.map((p) => (
                 <div key={p.label}>
@@ -702,6 +733,8 @@ function ResultView({ g, result, lb, saveState, onSave, onRetry }: { g: GameStat
                 ))}
               </ul>
             )}
+            <p className="mb-2 mt-4 text-[12px] font-bold uppercase tracking-wider text-white/40">Növbəti cəhd üçün</p>
+            <ul className="space-y-2 text-[13px] leading-relaxed text-white/60">{sc.tips.map((t) => <li key={t} className="flex gap-2.5"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#00D4FF]" /><span>{t}</span></li>)}</ul>
             {lessons.length > 0 && (
               <div className="mt-4 border-t border-white/[0.07] pt-3">
                 <p className="mb-1.5 text-[12px] text-white/40">Bunları təkrar et:</p>
@@ -712,14 +745,15 @@ function ResultView({ g, result, lb, saveState, onSave, onRetry }: { g: GameStat
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button onClick={onRetry} className="ld-btn ld-btn-primary px-6 py-3 text-[14px]"><RotateCcw size={15} /> Yenidən oyna</button>
+          <button onClick={onSame} className="ld-btn ld-btn-primary px-6 py-3 text-[14px]"><RotateCcw size={15} /> Eyni quyunu yenidən</button>
+          <button onClick={() => onNext(nextSc.id)} className="ld-btn ld-btn-ghost px-5 py-3 text-[14px] !font-semibold">Növbəti: {nextSc.title}</button>
           {won && saveState !== "saved" && (
             <button onClick={onSave} disabled={saveState === "saving"} className="ld-btn ld-btn-ghost px-6 py-3 text-[14px] !font-semibold disabled:opacity-60"><Trophy size={15} /> {saveState === "saving" ? "Göndərilir..." : "Liderbordda saxla"}</button>
           )}
           {saveState === "saved" && <span className="flex items-center gap-1.5 text-[13px] text-[#34D399]"><Check size={15} /> Nəticə saxlanıldı</span>}
           {saveState === "login" && <span className="text-[13px] text-[#FBBF24]">Nəticəni saxlamaq üçün <Link href="/login" className="underline">daxil ol</Link>.</span>}
           {saveState === "error" && <span className="text-[13px] text-[#F87171]">Göndərilmədi. Bir az sonra yenidən cəhd et.</span>}
-          <Link href="/game" className="ml-auto text-[13px] text-white/45 hover:text-white">Oyunlar</Link>
+          <button onClick={onMenu} className="ml-auto text-[13px] text-white/45 hover:text-white">Ssenarilər</button>
         </div>
 
         {lb.length > 0 && (
@@ -732,6 +766,33 @@ function ResultView({ g, result, lb, saveState, onSave, onRetry }: { g: GameStat
             </ol>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+
+/* ───────── ssenari seçimi ───────── */
+
+function Intro({ lb, progress, scenId, onPick, onLb }: { lb: LbRow[]; progress: GameProgress; scenId: string; onPick: (id: string) => void; onLb: (id: string) => void }) {
+  return (
+    <div className="ld-page relative min-h-[calc(100dvh-4rem)] overflow-hidden pb-20">
+      <div className="ld-aurora pointer-events-none absolute inset-x-0 top-0 h-[460px] opacity-70" />
+      <div className="relative mx-auto max-w-[980px] px-5 pt-10">
+        <Link href="/game" className="mb-6 inline-flex items-center gap-1.5 text-[13px] text-white/45 transition hover:text-white"><ArrowLeft size={15} /> Oyunlar</Link>
+        <p className="ld-eyebrow mb-3">Qazma oyunu</p>
+        <h1 className="text-[clamp(2rem,4.6vw,3rem)] font-bold leading-[1.08]">Qazma Ustası</h1>
+        <p className="mt-4 max-w-[640px] text-[15.5px] leading-relaxed text-white/55">
+          Quyunu hədəf dərinliyə qədər qaz. WOB, RPM və məhlul çəkisini idarə et, düzgün anda casing endir, kick və ilişmə kimi problemləri həll et. Ssenarilər geologiya və çətinlik baxımından fərqlənir. Eyni ssenarini təkrar oynasan, geologiyanı artıq tanıyıb daha yaxşı qərar verəcəksən.
+        </p>
+        <div className="mt-8"><ScenarioPicker scenarios={SCENARIOS} progress={progress} accent={ORANGE} onStart={onPick} /></div>
+        <div className="ld-card mt-6 rounded-3xl p-5">
+          <p className="mb-2 flex items-center gap-2 text-[13px] font-bold text-white/70"><Trophy size={14} className="text-[#FBBF24]" /> Liderlər</p>
+          <div className="mb-3 flex flex-wrap gap-1.5">{SCENARIOS.map((x) => <button key={x.id} onClick={() => onLb(x.id)} aria-pressed={scenId === x.id} className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${scenId === x.id ? "border-white/40 bg-white/12 text-white" : "border-white/10 text-white/45 hover:text-white"}`}>{x.title}</button>)}</div>
+          {lb.length === 0 ? <p className="text-[12.5px] text-white/35">Bu ssenarida hələ nəticə yoxdur.</p> : (
+            <ol className="space-y-1.5 text-[13px]">{lb.slice(0, 5).map((r, i) => <li key={i} className="flex items-center gap-2"><span className="w-5 text-white/35">{i + 1}</span><span className="flex-1 truncate">{r.full_name}</span><Stars n={r.stars} /><span className="w-10 text-right font-bold text-[#FF6B2B]">{r.score}</span></li>)}</ol>
+          )}
+        </div>
       </div>
     </div>
   );
