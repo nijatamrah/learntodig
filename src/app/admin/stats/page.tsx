@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ClipboardCopy, Lock, RefreshCw } from "lucide-react";
+import { ArrowLeft, Check, ClipboardCopy, Lock, RefreshCw, Search } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
 interface DayN { d: string; n: number }
@@ -24,6 +24,19 @@ const SCEN_NAMES: Record<string, string> = {
   intro: "Təlim yatağı", channel: "Kanallı yataq", faults: "Bloklu yataq", heavy: "Özlü neft",
   training: "Sakit növbə", gaslimit: "Qaz qıtlığı", oldfield: "Qocalmış yataq", "-": "-",
 };
+interface UserRow { id: string; name: string; university: string | null; major: string | null; study_year: string | null; created_at: string; last_active: string | null; visits: number; game_starts: number; scored_runs: number }
+
+function ago(iso: string | null) {
+  if (!iso) return "-";
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 2) return "indi";
+  if (m < 60) return `${m} dəq əvvəl`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} saat əvvəl`;
+  const d = Math.floor(h / 24);
+  return d < 30 ? `${d} gün əvvəl` : iso.slice(0, 10);
+}
+
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
 
 export default function AdminStatsPage() {
@@ -141,6 +154,7 @@ export default function AdminStatsPage() {
               <Ranked title="Universitetlər" rows={data.universities} color="#FBBF24" />
               <Ranked title="İxtisaslar" rows={data.majors} color="#34D399" />
             </div>
+            <Users />
           </>
         )}
       </div>
@@ -192,6 +206,68 @@ function Ranked({ title, rows, color }: { title: string; rows: { name: string; n
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+
+function Users() {
+  const supabase = useMemo(() => createClient(), []);
+  const [rows, setRows] = useState<UserRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<"joined" | "active">("joined");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async (offset: number, search: string, srt: string) => {
+    setBusy(true);
+    const { data, error } = await supabase.rpc("admin_users", { p_search: search || null, p_sort: srt, p_limit: 50, p_offset: offset });
+    setBusy(false);
+    if (error || !data) return;
+    const d = data as { total: number; rows: UserRow[] };
+    setTotal(d.total);
+    setRows((prev) => (offset === 0 ? d.rows : [...prev, ...d.rows]));
+  }, [supabase]);
+
+  useEffect(() => {
+    const t = setTimeout(() => load(0, q.trim(), sort), 250);
+    return () => clearTimeout(t);
+  }, [q, sort, load]);
+
+  const isNew = (iso: string) => Date.now() - new Date(iso).getTime() < 7 * 864e5;
+
+  return (
+    <div className="ld-card mt-4 rounded-3xl p-5">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <p className="text-[13px] font-bold text-white/70">İstifadəçilər <span className="font-normal text-white/35">({total})</span></p>
+        <div className="relative ml-auto">
+          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ad, universitet və ya ixtisas" aria-label="İstifadəçi axtarışı" className="ld-input w-[240px] !py-2 !pl-9 text-[12.5px]" />
+        </div>
+        <div className="flex overflow-hidden rounded-xl border border-white/10" role="group" aria-label="Sıralama">
+          {([["joined", "Yeni qoşulan"], ["active", "Son aktiv"]] as const).map(([k, l]) => <button key={k} onClick={() => setSort(k)} aria-pressed={sort === k} className={`px-3 py-2 text-[12px] font-bold transition ${sort === k ? "bg-white/15 text-white" : "text-white/40 hover:text-white"}`}>{l}</button>)}
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-left text-[12.5px]">
+          <thead><tr className="text-white/35"><th className="py-1.5 font-medium">Ad</th><th className="font-medium">Universitet</th><th className="font-medium">İxtisas</th><th className="font-medium">Qoşulub</th><th className="font-medium">Son aktivlik</th><th className="text-right font-medium">Ziyarət</th><th className="text-right font-medium">Oyun</th></tr></thead>
+          <tbody className="[&_td]:py-2">
+            {rows.map((u) => (
+              <tr key={u.id} className="border-t border-white/[0.06]">
+                <td className="font-semibold">{u.name || "-"} {isNew(u.created_at) && <span className="ml-1.5 rounded-full bg-[#34D3991f] px-1.5 py-0.5 text-[10px] font-bold text-[#34D399]">Yeni</span>}</td>
+                <td className="text-white/60">{u.university || "-"}</td>
+                <td className="text-white/60">{u.major || "-"}{u.study_year ? ` · ${u.study_year}` : ""}</td>
+                <td className="text-white/50">{ago(u.created_at)}</td>
+                <td className="text-white/50">{ago(u.last_active)}</td>
+                <td className="text-right tabular-nums">{u.visits}</td>
+                <td className="text-right tabular-nums text-white/60">{u.game_starts}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {rows.length === 0 && !busy && <p className="py-4 text-center text-[13px] text-white/35">İstifadəçi tapılmadı.</p>}
+      </div>
+      {rows.length < total && <button onClick={() => load(rows.length, q.trim(), sort)} disabled={busy} className="ld-btn ld-btn-ghost mt-3 px-5 py-2 text-[12.5px] !font-semibold disabled:opacity-50">{busy ? "Yüklənir..." : `Daha çox göstər (${total - rows.length})`}</button>}
     </div>
   );
 }

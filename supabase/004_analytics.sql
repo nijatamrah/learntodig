@@ -134,5 +134,72 @@ $$;
 revoke all on function public.admin_stats(int) from public, anon;
 grant execute on function public.admin_stats(int) to authenticated;
 
+-- 4b) Admin yoxlaması (menyuda "Statistika" linkini yalnız adminə göstərmək üçün)
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (select 1 from public.app_admins where user_id = auth.uid());
+$$;
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
+-- 4c) İstifadəçi siyahısı (yalnız admin): ad, universitet, ixtisas, qoşulma və son aktivlik.
+-- E-poçt göstərilmir.
+create or replace function public.admin_users(
+  p_search text default null,
+  p_sort   text default 'joined',
+  p_limit  int  default 50,
+  p_offset int  default 0
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_limit  int := least(greatest(coalesce(p_limit, 50), 1), 200);
+  v_offset int := greatest(coalesce(p_offset, 0), 0);
+  v_q      text := nullif(trim(coalesce(p_search, '')), '');
+  r jsonb;
+begin
+  if not exists (select 1 from public.app_admins where user_id = auth.uid()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+
+  with base as (
+    select u.id,
+           coalesce(nullif(trim(p.full_name), ''), nullif(u.raw_user_meta_data->>'full_name', ''), split_part(coalesce(u.email, ''), '@', 1)) as name,
+           p.university, p.major, p.study_year,
+           u.created_at,
+           (select max(e.created_at) from public.analytics_events e where e.user_id = u.id) as last_active,
+           (select count(*) from public.analytics_events e where e.user_id = u.id and e.event = 'visit') as visits,
+           (select count(*) from public.analytics_events e where e.user_id = u.id and e.event = 'game_start') as game_starts,
+           (select count(*) from public.game_runs g where g.user_id = u.id) as scored_runs
+      from auth.users u
+      left join public.profiles p on p.id = u.id
+  ), filtered as (
+    select * from base
+     where v_q is null
+        or name ilike '%' || v_q || '%'
+        or coalesce(university, '') ilike '%' || v_q || '%'
+        or coalesce(major, '') ilike '%' || v_q || '%'
+  ), page as (
+    select * from filtered
+     order by case when p_sort = 'active' then coalesce(last_active, created_at) else created_at end desc
+     limit v_limit offset v_offset
+  )
+  select jsonb_build_object(
+    'total', (select count(*) from filtered),
+    'rows', coalesce((select jsonb_agg(to_jsonb(page)) from page), '[]'::jsonb)
+  ) into r;
+  return r;
+end;
+$$;
+revoke all on function public.admin_users(text, text, int, int) from public, anon;
+grant execute on function public.admin_users(text, text, int, int) to authenticated;
+
 -- 5) Özünü admin et: aşağıdakı e-poçtu öz hesabının e-poçtu ilə əvəz edib bu sətri ayrıca işlət.
 -- insert into public.app_admins (user_id) select id from auth.users where email = 'SENIN_EPOCTUN@example.com' on conflict do nothing;

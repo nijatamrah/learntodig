@@ -8,6 +8,7 @@ import { createClient } from "@/utils/supabase/client";
 import { useUnreadTotal } from "@/lib/chat/hooks";
 import { useOnlineUsers } from "@/lib/chat/online";
 import {
+  BarChart3,
   LayoutGrid,
   BookOpen,
   MapPin,
@@ -117,6 +118,12 @@ function NavbarInner() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
  
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    if (!user) { setIsAdmin(false); return; }
+    supabase.rpc("is_admin").then(({ data, error }) => setIsAdmin(!error && data === true), () => setIsAdmin(false));
+  }, [supabase, user]);
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user);
@@ -299,6 +306,11 @@ function NavbarInner() {
             {!authLoading &&
               (user ? (
                 <>
+                  {isAdmin && (
+                    <Link href="/admin/stats" title="Statistika (admin)" className="text-white/[0.45] transition-colors hover:text-[#00D4FF]">
+                      <BarChart3 size={17} />
+                    </Link>
+                  )}
                   <Link href="/profile" title="Kabinetim" className="flex items-center gap-2 rounded-lg transition-opacity hover:opacity-80">
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B2B] to-[#FF8F5C] text-[11px] font-bold text-[#0A0F1E]">
                       {initials || "U"}
@@ -440,6 +452,11 @@ function NavbarInner() {
             {!authLoading &&
               (user ? (
                 <div className="flex items-center justify-between px-3 py-2">
+                  {isAdmin && (
+                    <Link href="/admin/stats" onClick={() => setMobileOpen(false)} aria-label="Statistika (admin)" className="mr-3 text-white/[0.55] hover:text-[#00D4FF]">
+                      <BarChart3 size={18} />
+                    </Link>
+                  )}
                   <Link href="/profile" onClick={() => setMobileOpen(false)} className="flex items-center gap-2">
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B2B] to-[#FF8F5C] text-[11px] font-bold text-[#0A0F1E]">
                       {initials || "U"}
