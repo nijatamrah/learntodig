@@ -15,6 +15,8 @@ function isProtectedPath(pathname: string): boolean {
   if (pathname.startsWith('/game')) return true
 
   // Study tracker — şəxsi səhifə
+  if (pathname.startsWith('/admin')) return true
+
   if (pathname.startsWith('/progress') || pathname.startsWith('/profile') || pathname.startsWith('/u/')) return true
 
   return false
