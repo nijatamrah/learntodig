@@ -6,6 +6,7 @@ import { AlertTriangle, ArrowLeft, BookOpen, Check, ChevronsRight, Pause, Play, 
 import { createClient } from "@/utils/supabase/client";
 import { CFG, DAYS, ProdSim, SCENARIOS, liftGain, nodalCurves, runAutopilot, scoreGame, type Well } from "@/lib/games/production/engine";
 import ScenarioPicker, { CompareLine } from "@/components/games/ScenarioPicker";
+import { track } from "@/lib/analytics";
 import { loadProgress, recordAttempt, type Attempt, type GameProgress } from "@/lib/games/progress";
 
 const ORANGE = "#FF6B2B";
@@ -44,7 +45,7 @@ export default function ProductionGame() {
 
   const loadLb = useCallback(async (sc: string = scenId) => {
     let q = supabase.from("game_runs").select("full_name, score, stars").eq("game", "production");
-    q = sc === "standard" ? q.or("stats->>scenario.eq.standard,stats->>scenario.is.null") : q.eq("stats->>scenario", sc);
+    q = q.eq("scenario", sc);
     const { data } = await q.order("score", { ascending: false }).limit(10);
     setLb((data as LbRow[] | null) ?? []);
   }, [supabase, scenId]);
@@ -57,6 +58,7 @@ export default function ProductionGame() {
 
   const start = (id: string = scenId, seed?: number) => {
     setScenId(id);
+    track("game_start", "production", id);
     simRef.current = new ProdSim(seed ?? Math.floor(Math.random() * 90000) + 1, id);
     setSel(0); setRunning(false); setSpeed(1); setSaveState("idle"); setTipOpen(false);
     setScreen("play");
@@ -86,6 +88,7 @@ export default function ProductionGame() {
         setRef({ base: b, opt: o });
         const r = scoreGame(sim, b, o);
         setPrev(recordAttempt("production", sim.scenId, r.score, r.stars));
+        track("game_finish", "production", sim.scenId, { score: r.score, stars: r.stars });
         setProgress(loadProgress("production"));
         setScreen("result");
       }, 900);

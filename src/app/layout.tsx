@@ -5,6 +5,7 @@ import Navbar from "./components/Navbar";
 import GlossaryWrapper from "./components/GlossaryWrapper";
 import ActivityTracker from "@/components/tracker/ActivityTracker";
 import Footer from "./components/Footer";
+import VisitPing from "./components/VisitPing";
 import Script from "next/script";
 
 const inter = Inter({
@@ -61,6 +62,7 @@ export default function RootLayout({
         <Navbar />
         <GlossaryWrapper />
         <ActivityTracker />
+        <VisitPing />
         <NavContent>{children}</NavContent>
         <Footer />
         {/* Vercel Web Analytics (kuki istifadə etmir). Vercel panelində Analytics > Enable edilməlidir. */}

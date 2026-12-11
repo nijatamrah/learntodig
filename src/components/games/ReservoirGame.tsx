@@ -6,6 +6,7 @@ import { AlertTriangle, ArrowLeft, BookOpen, Check, ChevronsRight, Droplets, Mou
 import { createClient } from "@/utils/supabase/client";
 import { CFG, NX, NY, N, SCENARIOS, Sim, applyScenario, referenceNpv, scoreSim, type Well } from "@/lib/games/reservoir/engine";
 import ScenarioPicker, { CompareLine } from "@/components/games/ScenarioPicker";
+import { track } from "@/lib/analytics";
 import { loadProgress, recordAttempt, type Attempt, type GameProgress } from "@/lib/games/progress";
 
 const ORANGE = "#FF6B2B";
@@ -44,7 +45,7 @@ export default function ReservoirGame() {
 
   const loadLb = useCallback(async (sc: string = scenId) => {
     let q = supabase.from("game_runs").select("full_name, score, stars").eq("game", "reservoir");
-    q = sc === "channel" ? q.or("stats->>scenario.eq.channel,stats->>scenario.is.null") : q.eq("stats->>scenario", sc);
+    q = q.eq("scenario", sc);
     const { data } = await q.order("score", { ascending: false }).limit(10);
     setLb((data as LbRow[] | null) ?? []);
   }, [supabase, scenId]);
@@ -58,6 +59,7 @@ export default function ReservoirGame() {
   const start = (id: string = scenId, seed?: number) => {
     applyScenario(id);
     setScenId(id);
+    track("game_start", "reservoir", id);
     simRef.current = new Sim(seed ?? Math.floor(Math.random() * 90000) + 1);
     setTool("I"); setLayer("sw"); setSel(null); setRunning(false); setSpeed(1); setSaveState("idle"); setTipOpen(false);
     setScreen("play");
@@ -87,6 +89,7 @@ export default function ReservoirGame() {
         setRefNpv(rn);
         const r = scoreSim(sim, rn);
         setPrev(recordAttempt("reservoir", scenId, r.score, r.stars));
+        track("game_finish", "reservoir", scenId, { score: r.score, stars: r.stars });
         setProgress(loadProgress("reservoir"));
         setScreen("result");
       }, 900);

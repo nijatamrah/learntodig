@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import ScenarioPicker, { CompareLine } from "@/components/games/ScenarioPicker";
+import { track } from "@/lib/analytics";
 import { loadProgress, recordAttempt, type Attempt, type GameProgress } from "@/lib/games/progress";
 import {
   BITS, FORMATIONS, MAX_CASINGS, SCENARIOS, applyDrillScenario, PROD_CASING_COST, WELL, canSetCasing, casingCost, circulate, completeWell, computeRop, fixLoss, formationAt,
@@ -50,7 +51,7 @@ export default function DrillingGame() {
 
   const loadLb = useCallback(async (sc: string = scenId) => {
     let q = supabase.from("game_runs").select("full_name, score, stars").eq("game", "drilling");
-    q = sc === "standard" ? q.or("stats->>scenario.eq.standard,stats->>scenario.is.null") : q.eq("stats->>scenario", sc);
+    q = q.eq("scenario", sc);
     const { data } = await q.order("score", { ascending: false }).limit(10);
     setLb((data as LbRow[] | null) ?? []);
   }, [supabase, scenId]);
@@ -70,6 +71,7 @@ export default function DrillingGame() {
       const t = setTimeout(() => {
         const r = scoreOf(g);
         setPrev(recordAttempt("drilling", scenId, r.score, r.stars));
+        track("game_finish", "drilling", scenId, { score: r.score, stars: r.stars, won: g.status === "won" });
         setProgress(loadProgress("drilling"));
         setScreen("result");
       }, 1100);
@@ -86,6 +88,7 @@ export default function DrillingGame() {
 
   const start = (seed?: number) => {
     applyDrillScenario(scenId);
+    track("game_start", "drilling", scenId);
     setG(initialState(seed));
     setSaveState("idle");
     setRunning(false);
