@@ -29,7 +29,15 @@ begin
       ('İlk iş yerində nəyi bilmək istərdin? Təcrübələrini bölüş', 'Təcrübə',
        'İşləyənlər: tələbələrə hansı məsləhəti verərdiniz? Tələbələr: nələri bilmək istəyirsiniz?'),
       ('LearntoDig haqqında fikirlərin: oyunlar, dərslər, çatışmazlıqlar', 'LearntoDig',
-       'Qazma Ustası, Rezervuar Mühəndisi və Hasilat Komandirini sınadınsa, nəyi bəyəndin, nə çatışmır? Platformanı birlikdə yaxşılaşdırırıq.')
+       'Qazma Ustası, Rezervuar Mühəndisi və Hasilat Komandirini sınadınsa, nəyi bəyəndin, nə çatışmır? Platformanı birlikdə yaxşılaşdırırıq.'),
+      ('Magistratura xaricdə, yoxsa Azərbaycanda: nə seçməli?', 'Təhsil',
+       'Xaricdə oxuyanlar və yerli magistraturada olanlar: təcrübənizi, xərcləri və iş imkanlarını müqayisə edin.'),
+      ('Quyuda təhlükəsizlik: ən çox görülən səhvlər və nə öyrətməlidir?', 'HSE',
+       'İş yerində gördüyün və ya oxuduğun təhlükəsizlik dərsləri. Tələbələr üçün nələr vacibdir?'),
+      ('Azərbaycanın neft-qaz gələcəyi: növbəti 20 ildə nə dəyişəcək?', 'Enerji',
+       'Yataqlar, qaz ixracı, rəqəmsallaşma və yaşıl keçid. Sənin proqnozun nədir?'),
+      ('Ən yaxşı öyrənmə resursları: kitablar, kurslar, kanallar', 'Təhsil',
+       'Qazma, rezervuar, hasilat və ya geologiya üçün sənə ən çox kömək edənləri paylaş.')
     ) as t(title, topic, description)
   loop
     if not exists (select 1 from public.debate_rooms where title = r.title) then
