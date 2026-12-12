@@ -78,7 +78,7 @@ export default function WellLogChat({ logData, selectedDepth }: WellLogChatProps
     <section className={styles.chatSection}>
       <h3 className={styles.chatTitle}>AI Sual-Cavab</h3>
       <p className={styles.chatHint}>
-        Loq datası kontekstində ümumi və dərinlikə aid suallar · Claude Sonnet
+        Loq datası kontekstində ümumi və dərinlikə aid suallar · AI müəllim
       </p>
 
       <div className={styles.chatMessages}>

@@ -46,6 +46,20 @@ export function aiConfig(): { provider: AIProvider; key: string; model: string }
   return { provider, key: keys[provider], model };
 }
 
+// Provayderlər söhbətin "user" ilə başlamasını və rolların növbələşməsini tələb edə bilər
+function normalize(messages: ChatMsg[]): ChatMsg[] {
+  const out: ChatMsg[] = [];
+  for (const m of messages) {
+    const content = m.content?.trim();
+    if (!content) continue;
+    if (!out.length && m.role !== "user") continue;
+    const last = out[out.length - 1];
+    if (last && last.role === m.role) last.content += "\n\n" + content;
+    else out.push({ role: m.role, content });
+  }
+  return out;
+}
+
 export function aiConfigured(): boolean {
   return aiConfig() !== null;
 }
@@ -58,7 +72,7 @@ export function aiErrorMessage(err: unknown): { message: string; status: number 
   const status = err && typeof err === "object" && "status" in err ? Number((err as { status: unknown }).status) : 0;
   if (status === 429 || status === 503 || status === 529) return { message: AI_BUSY, status: 429 };
   if (status === 401 || status === 403) return { message: AI_NOT_CONFIGURED, status: 503 };
-  return { message: "Server xətası — yenidən cəhd edin", status: 500 };
+  return { message: `Server xətası — yenidən cəhd edin${status ? ` (AI ${status})` : ""}`, status: 500 };
 }
 
 function oaBody(model: string, provider: "gemini" | "groq", p: AIParams, stream: boolean) {
@@ -89,7 +103,8 @@ async function oaFetch(cfg: { provider: "gemini" | "groq"; key: string; model: s
 }
 
 // Tam cavab (stream olmadan)
-export async function completeText(p: AIParams): Promise<string> {
+export async function completeText(p0: AIParams): Promise<string> {
+  const p = { ...p0, messages: normalize(p0.messages) };
   const cfg = aiConfig();
   if (!cfg) throw new AIError("AI konfiqurasiya olunmayıb", 503);
   if (cfg.provider === "anthropic") {
@@ -111,7 +126,8 @@ export async function completeText(p: AIParams): Promise<string> {
 }
 
 // Hissə-hissə cavab (söhbət pəncərəsi üçün)
-export async function* streamText(p: AIParams): AsyncGenerator<string> {
+export async function* streamText(p0: AIParams): AsyncGenerator<string> {
+  const p = { ...p0, messages: normalize(p0.messages) };
   const cfg = aiConfig();
   if (!cfg) throw new AIError("AI konfiqurasiya olunmayıb", 503);
   if (cfg.provider === "anthropic") {
