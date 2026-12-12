@@ -1,15 +1,21 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-// Bütün AI endpoint-lər bu faylla işləyir. Provayderi Vercel env ilə dəyişirsən, kodu yox:
-//   AI_PROVIDER = gemini | groq | anthropic   (boşdursa: açarı olan ilk provayder, bu sıra ilə)
-//   GEMINI_API_KEY  (pulsuz: Google AI Studio)      model: gemini-3.8-flash (404/429 olsa gemini-3.5-flash-lite)
-//   GROQ_API_KEY    (pulsuz: console.groq.com)      model: llama-3.3-70b-versatile
-//   ANTHROPIC_API_KEY (pullu)                       model: claude-sonnet-4-5
-//   AI_MODEL (istəyə bağlı) seçilmiş provayderin modelini əvəz edir.
+// Bütün AI endpoint-lər bu faylla işləyir. Bir neçə provayder eyni anda qoşula bilər:
+// açarı olan hər provayder zəncirə düşür; biri xəta verəndə (kvota dolub, açar pozuq, model yoxdur)
+// avtomatik növbətiyə keçilir. Sıra: gemini, groq, mistral, openrouter, anthropic.
+//   GEMINI_API_KEY      (pulsuz: Google AI Studio)    standart model: gemini-3.8-flash (ehtiyat: gemini-3.5-flash-lite)
+//   GROQ_API_KEY        (pulsuz: console.groq.com)    standart model: llama-3.3-70b-versatile
+//   MISTRAL_API_KEY     (pulsuz: console.mistral.ai)  standart model: mistral-small-latest
+//   OPENROUTER_API_KEY  (pulsuz modellər: openrouter.ai) standart model: meta-llama/llama-3.3-70b-instruct:free
+//   ANTHROPIC_API_KEY   (pullu)                       standart model: claude-sonnet-4-5
+//   AI_PROVIDER (istəyə bağlı) bu provayderi zəncirin əvvəlinə çəkir.
+//   <AD>_MODEL (məs. GEMINI_MODEL, GROQ_MODEL) həmin provayderin modelini əvəz edir.
 
 export type ChatMsg = { role: "user" | "assistant"; content: string };
 export type AIParams = { max_tokens: number; system?: string; messages: ChatMsg[] };
-export type AIProvider = "gemini" | "groq" | "anthropic";
+export type AIProvider = "gemini" | "groq" | "mistral" | "openrouter" | "anthropic";
+type Cfg = { provider: AIProvider; key: string; model: string };
+type CompatId = Exclude<AIProvider, "anthropic">;
 
 export class AIError extends Error {
   status: number;
@@ -19,31 +25,33 @@ export class AIError extends Error {
   }
 }
 
-const OPENAI_COMPAT: Record<"gemini" | "groq", { url: string; model: string }> = {
+const OPENAI_COMPAT: Record<CompatId, { url: string; model: string }> = {
   gemini: {
     url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     model: "gemini-3.8-flash",
   },
-  groq: {
-    url: "https://api.groq.com/openai/v1/chat/completions",
-    model: "llama-3.3-70b-versatile",
-  },
+  groq: { url: "https://api.groq.com/openai/v1/chat/completions", model: "llama-3.3-70b-versatile" },
+  mistral: { url: "https://api.mistral.ai/v1/chat/completions", model: "mistral-small-latest" },
+  openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", model: "meta-llama/llama-3.3-70b-instruct:free" },
 };
 
-export function aiConfig(): { provider: AIProvider; key: string; model: string } | null {
-  const keys: Record<AIProvider, string> = {
-    gemini: process.env.GEMINI_API_KEY?.trim() ?? "",
-    groq: process.env.GROQ_API_KEY?.trim() ?? "",
-    anthropic: process.env.ANTHROPIC_API_KEY?.trim() ?? "",
-  };
+const ORDER: AIProvider[] = ["gemini", "groq", "mistral", "openrouter", "anthropic"];
+
+// Açarı olan bütün provayderlər, cəhd sırası ilə
+export function aiChain(): Cfg[] {
   const wanted = (process.env.AI_PROVIDER ?? "").trim().toLowerCase();
-  const provider = (["gemini", "groq", "anthropic"] as AIProvider[]).find((p) =>
-    wanted ? p === wanted : keys[p]
-  );
-  if (!provider || !keys[provider]) return null;
-  const override = process.env.AI_MODEL?.trim() || (provider === "anthropic" ? process.env.ANTHROPIC_MODEL?.trim() : "");
-  const model = override || (provider === "anthropic" ? "claude-sonnet-4-5" : OPENAI_COMPAT[provider].model);
-  return { provider, key: keys[provider], model };
+  const order = [...ORDER].sort((x, y) => (x === wanted ? -1 : y === wanted ? 1 : 0));
+  const chain: Cfg[] = [];
+  for (const provider of order) {
+    const env = provider.toUpperCase();
+    const key = process.env[`${env}_API_KEY`]?.trim();
+    if (!key) continue;
+    const model =
+      process.env[`${env}_MODEL`]?.trim() ||
+      (provider === "anthropic" ? "claude-sonnet-4-5" : OPENAI_COMPAT[provider].model);
+    chain.push({ provider, key, model });
+  }
+  return chain;
 }
 
 // Provayderlər söhbətin "user" ilə başlamasını və rolların növbələşməsini tələb edə bilər
@@ -61,7 +69,7 @@ function normalize(messages: ChatMsg[]): ChatMsg[] {
 }
 
 export function aiConfigured(): boolean {
-  return aiConfig() !== null;
+  return aiChain().length > 0;
 }
 
 export const AI_NOT_CONFIGURED = "AI müəllim hələ aktiv edilməyib. Bir az sonra yenidən cəhd edin.";
@@ -77,7 +85,7 @@ export function aiErrorMessage(err: unknown): { message: string; status: number 
 
 const GEMINI_FALLBACKS = ["gemini-3.5-flash-lite"];
 
-function oaBody(model: string, provider: "gemini" | "groq", p: AIParams, stream: boolean, withReasoning = true) {
+function oaBody(model: string, provider: CompatId, p: AIParams, stream: boolean, withReasoning = true) {
   const messages = [...(p.system ? [{ role: "system", content: p.system }] : []), ...p.messages];
   const g3 = provider === "gemini" && /gemini-3/.test(model);
   const g25 = provider === "gemini" && /gemini-2\.5/.test(model);
@@ -92,8 +100,8 @@ function oaBody(model: string, provider: "gemini" | "groq", p: AIParams, stream:
   };
 }
 
-async function oaFetch(cfg: { provider: "gemini" | "groq"; key: string; model: string }, p: AIParams, stream: boolean) {
-  const custom = !!process.env.AI_MODEL?.trim();
+async function oaFetch(cfg: { provider: CompatId; key: string; model: string }, p: AIParams, stream: boolean) {
+  const custom = !!process.env.GEMINI_MODEL?.trim();
   const models = cfg.provider === "gemini" && !custom ? [cfg.model, ...GEMINI_FALLBACKS] : [cfg.model];
   let last: AIError | null = null;
   for (const model of models) {
@@ -116,11 +124,7 @@ async function oaFetch(cfg: { provider: "gemini" | "groq"; key: string; model: s
   throw last ?? new AIError("AI cavab vermədi", 500);
 }
 
-// Tam cavab (stream olmadan)
-export async function completeText(p0: AIParams): Promise<string> {
-  const p = { ...p0, messages: normalize(p0.messages) };
-  const cfg = aiConfig();
-  if (!cfg) throw new AIError("AI konfiqurasiya olunmayıb", 503);
+async function completeOne(cfg: Cfg, p: AIParams): Promise<string> {
   if (cfg.provider === "anthropic") {
     const r = await new Anthropic({ apiKey: cfg.key }).messages.create({
       model: cfg.model,
@@ -136,14 +140,12 @@ export async function completeText(p0: AIParams): Promise<string> {
   }
   const res = await oaFetch({ ...cfg, provider: cfg.provider }, p, false);
   const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  return (j.choices?.[0]?.message?.content ?? "").trim();
+  const text = (j.choices?.[0]?.message?.content ?? "").trim();
+  if (!text) throw new AIError(`${cfg.provider} boş cavab`, 502);
+  return text;
 }
 
-// Hissə-hissə cavab (söhbət pəncərəsi üçün)
-export async function* streamText(p0: AIParams): AsyncGenerator<string> {
-  const p = { ...p0, messages: normalize(p0.messages) };
-  const cfg = aiConfig();
-  if (!cfg) throw new AIError("AI konfiqurasiya olunmayıb", 503);
+async function* streamOne(cfg: Cfg, p: AIParams): AsyncGenerator<string> {
   if (cfg.provider === "anthropic") {
     const s = new Anthropic({ apiKey: cfg.key }).messages.stream({
       model: cfg.model,
@@ -180,4 +182,49 @@ export async function* streamText(p0: AIParams): AsyncGenerator<string> {
       }
     }
   }
+}
+
+function errStatus(e: unknown): number {
+  return e && typeof e === "object" && "status" in e ? Number((e as { status: unknown }).status) || 0 : 0;
+}
+
+// Tam cavab: zəncirdəki provayderləri növbə ilə yoxlayır
+export async function completeText(p0: AIParams): Promise<string> {
+  const p = { ...p0, messages: normalize(p0.messages) };
+  const chain = aiChain();
+  if (!chain.length) throw new AIError("AI konfiqurasiya olunmayıb", 503);
+  let last: unknown;
+  for (const cfg of chain) {
+    try {
+      return await completeOne(cfg, p);
+    } catch (e) {
+      console.error(`[ai] ${cfg.provider} alınmadı (${errStatus(e) || "şəbəkə"}), növbətiyə keçilir`);
+      if (errStatus(last) !== 429) last = e;
+    }
+  }
+  throw last;
+}
+
+// Hissə-hissə cavab: ilk mətn parçası gəlməmiş xəta olsa növbəti provayderə keçir
+export async function* streamText(p0: AIParams): AsyncGenerator<string> {
+  const p = { ...p0, messages: normalize(p0.messages) };
+  const chain = aiChain();
+  if (!chain.length) throw new AIError("AI konfiqurasiya olunmayıb", 503);
+  let last: unknown;
+  for (const cfg of chain) {
+    let started = false;
+    try {
+      for await (const t of streamOne(cfg, p)) {
+        started = true;
+        yield t;
+      }
+      if (started) return;
+      last = new AIError(`${cfg.provider} boş cavab`, 502);
+    } catch (e) {
+      if (started) throw e;
+      console.error(`[ai] ${cfg.provider} alınmadı (${errStatus(e) || "şəbəkə"}), növbətiyə keçilir`);
+      if (errStatus(last) !== 429) last = e;
+    }
+  }
+  throw last;
 }
