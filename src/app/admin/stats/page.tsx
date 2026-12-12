@@ -103,6 +103,7 @@ export default function AdminStatsPage() {
             <h1 className="text-[1.8rem] font-bold">İstifadə statistikası</h1>
           </div>
           <div className="ml-auto flex items-center gap-2">
+            <Link href="/admin/feedback" className="rounded-xl border border-white/10 px-3.5 py-2 text-[12.5px] font-bold text-white/60 transition hover:text-white">Rəylər</Link>
             <div className="flex overflow-hidden rounded-xl border border-white/10" role="group" aria-label="Dövr">
               {[7, 30, 90].map((d) => <button key={d} onClick={() => setDays(d)} aria-pressed={days === d} className={`px-3.5 py-2 text-[12.5px] font-bold transition ${days === d ? "bg-white/15 text-white" : "text-white/40 hover:text-white"}`}>{d} gün</button>)}
             </div>
