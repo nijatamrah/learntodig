@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
+import { completeText, aiConfigured, aiErrorMessage, AI_NOT_CONFIGURED } from "@/lib/ai-provider";
 
 import { guardAI } from "@/lib/ai-guard";
 import { readJsonLimited, clampText } from "@/lib/ai-input";
@@ -9,9 +9,8 @@ export async function POST(req: NextRequest) {
   const guard = await guardAI("legacy-geology");
   if (!guard.ok) return guard.response;
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json({ reply: 'ANTHROPIC_API_KEY tapılmadı.' }, { status: 500 });
+  if (!aiConfigured()) {
+    return NextResponse.json({ reply: AI_NOT_CONFIGURED }, { status: 503 });
   }
 
   const body = await readJsonLimited(req, 6_000);
@@ -21,16 +20,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ reply: 'Sual boşdur.' }, { status: 400 });
   }
 
-  const anthropic = new Anthropic({ apiKey });
-
-  const response = await anthropic.messages.create({
-    model: 'claude-sonnet-4-5',
-    max_tokens: 1024,
+  try {
+    const reply = (await completeText({
+      max_tokens: 1024,
     system: `Sən LearntoDig platformasının geologiya müəllimisin. Neft-qaz geologiyası haqqında sualları Azərbaycan dilində sadə və aydın izah edirsən. Litologiya, stratigrafiya, neft tələsi, süxur növləri haqqında ətraflı cavab verirsən. Cavabların qısa (3-5 cümlə) və tələbəyə anlaşılan olsun.`,
-    messages: [{ role: 'user', content: message }],
-  });
-
-  const reply = response.content[0].type === 'text' ? response.content[0].text : 'Cavab alınmadı.';
-
-  return NextResponse.json({ reply });
+      messages: [{ role: 'user', content: message }],
+    })) || 'Cavab alınmadı.';
+    return NextResponse.json({ reply });
+  } catch (err) {
+    const failure = aiErrorMessage(err);
+    return NextResponse.json({ reply: failure.message }, { status: failure.status });
+  }
 }

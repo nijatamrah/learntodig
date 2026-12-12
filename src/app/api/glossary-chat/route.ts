@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { completeText, aiConfigured, aiErrorMessage, AI_NOT_CONFIGURED } from "@/lib/ai-provider";
 
 import { guardAI } from "@/lib/ai-guard";
 import { readJsonLimited, clampText } from "@/lib/ai-input";
-const client = new Anthropic();
 
 export async function POST(req: NextRequest) {
   const guard = await guardAI("glossary");
   if (!guard.ok) return guard.response;
+
+  if (!aiConfigured()) return NextResponse.json({ content: AI_NOT_CONFIGURED }, { status: 503 });
 
   try {
     const body = await readJsonLimited(req, 30_000);
@@ -23,8 +24,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ content: "Sual boşdur." }, { status: 400 });
     }
 
-    const response = await client.messages.create({
-      model: "claude-sonnet-4-5",
+    const content = await completeText({
       max_tokens: 600,
       system: `Sən LearntoDig platformasının neft-qaz mühəndisliyi AI köməkçisisən.
 Yalnız Azərbaycan dilində cavab ver.
@@ -36,10 +36,10 @@ Lazım olduqda düsturları sadə şəkildə göstər.
       messages,
     });
 
-    const content = response.content[0]?.type === "text" ? response.content[0].text : "";
     return NextResponse.json({ content });
   } catch (error) {
     console.error("Glossary chat error:", error);
-    return NextResponse.json({ content: "Xəta baş verdi." }, { status: 500 });
+    const failure = aiErrorMessage(error);
+    return NextResponse.json({ content: failure.message }, { status: failure.status });
   }
 }

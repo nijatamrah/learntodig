@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Bug, Lightbulb, Lock, MessageCircle, RefreshCw } from "lucide-react";
+import { ArrowLeft, Bug, Flag, Lightbulb, Lock, MessageCircle, RefreshCw } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
 interface Item {
   id: number;
-  kind: "bug" | "idea" | "other";
+  kind: "bug" | "idea" | "other" | "report";
   message: string;
   page: string | null;
   user_agent: string | null;
@@ -17,7 +17,7 @@ interface Item {
   image_path: string | null;
 }
 
-const KIND = { bug: { label: "Xəta", icon: Bug, color: "text-red-400" }, idea: { label: "Təklif", icon: Lightbulb, color: "text-[#FBBF24]" }, other: { label: "Digər", icon: MessageCircle, color: "text-[#00D4FF]" } } as const;
+const KIND = { bug: { label: "Xəta", icon: Bug, color: "text-red-400" }, idea: { label: "Təklif", icon: Lightbulb, color: "text-[#FBBF24]" }, other: { label: "Digər", icon: MessageCircle, color: "text-[#00D4FF]" }, report: { label: "Şikayət", icon: Flag, color: "text-[#FF6B2B]" } } as const;
 const STATUS = { new: "Yeni", progress: "Baxılır", done: "Həll olundu" } as const;
 type Filter = "all" | Item["status"];
 
@@ -108,7 +108,7 @@ export default function AdminFeedbackPage() {
                 <span className={`flex items-center gap-1.5 font-semibold ${K.color}`}><K.icon className="h-4 w-4" />{K.label}</span>
                 <span className="text-white/80">{x.name || "Adsız"}</span>
                 <span className="text-white/40">{ago(x.created_at)}</span>
-                {x.page && <span className="rounded bg-white/5 px-2 py-0.5 text-xs text-white/50">{x.page}</span>}
+                {x.page && (x.page.startsWith("/") ? <Link href={x.page} className="rounded bg-white/5 px-2 py-0.5 text-xs text-white/50 hover:text-white">{x.page}</Link> : <span className="rounded bg-white/5 px-2 py-0.5 text-xs text-white/50">{x.page}</span>)}
               </div>
               <p className="whitespace-pre-wrap text-white/90">{x.message}</p>
               {x.image_path && urls[x.image_path] && (

@@ -1,11 +1,10 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { guardAI } from "@/lib/ai-guard";
+import { aiConfigured, aiErrorMessage, streamText, AI_NOT_CONFIGURED } from "@/lib/ai-provider";
 import { getModule } from "@/lib/modules/registry";
 
 export const runtime = "nodejs";
 
-const MODEL = process.env.ANTHROPIC_MODEL?.trim() || "claude-sonnet-4-5";
 const MAX_MESSAGES = 12;
 const MAX_CHARS = 2000;
 
@@ -32,9 +31,8 @@ export async function POST(request: Request) {
   const guard = await guardAI("module-chat", 40);
   if (!guard.ok) return guard.response;
 
-  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
-  if (!apiKey) {
-    return NextResponse.json({ error: "Server konfiqurasiyası tamamlanmayıb." }, { status: 500 });
+  if (!aiConfigured()) {
+    return NextResponse.json({ error: AI_NOT_CONFIGURED }, { status: 503 });
   }
 
   let body: {
@@ -71,9 +69,7 @@ export async function POST(request: Request) {
   const sectionHint =
     typeof body.sectionTitle === "string" ? body.sectionTitle.slice(0, 120) : undefined;
 
-  const anthropic = new Anthropic({ apiKey });
-  const stream = anthropic.messages.stream({
-    model: MODEL,
+  const stream = streamText({
     max_tokens: 1200,
     system: buildSystem(mod.aiScope, mode, sectionHint),
     messages,
@@ -83,14 +79,13 @@ export async function POST(request: Request) {
   const readable = new ReadableStream({
     async start(controller) {
       try {
-        for await (const event of stream) {
-          if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-            controller.enqueue(encoder.encode(event.delta.text));
-          }
+        for await (const text of stream) {
+          controller.enqueue(encoder.encode(text));
         }
       } catch (err) {
         console.error("[module-chat] stream xətası:", err instanceof Error ? err.message : err);
-        controller.enqueue(encoder.encode("\n\n[Cavab yarımçıq qaldı. Yenidən cəhd edin.]"));
+        const failure = aiErrorMessage(err);
+        controller.enqueue(encoder.encode(failure.status === 429 ? failure.message : "\n\n[Cavab yarımçıq qaldı. Yenidən cəhd edin.]"));
       } finally {
         controller.close();
       }

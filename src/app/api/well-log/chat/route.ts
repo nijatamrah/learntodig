@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { type ChatMsg, completeText, aiConfigured, aiErrorMessage, AI_NOT_CONFIGURED } from "@/lib/ai-provider";
 import { NextResponse } from "next/server";
 import type { WellLogChatContext } from "@/lib/well-log-explain";
 import { zoneLabel } from "@/lib/well-log-explain";
@@ -7,7 +7,6 @@ import { guardAI } from "@/lib/ai-guard";
 import { readJsonLimited } from "@/lib/ai-input";
 export const runtime = "nodejs";
 
-const MODEL = "claude-sonnet-4-5";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -57,16 +56,8 @@ export async function POST(request: Request) {
   const guard = await guardAI("well-log-chat");
   if (!guard.ok) return guard.response;
 
-  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
-
-  if (!apiKey) {
-    return NextResponse.json(
-      {
-        error:
-          "ANTHROPIC_API_KEY təyin edilməyib. learntoDig/.env.local faylına əlavə edin və dev serveri yenidən başladın.",
-      },
-      { status: 500 },
-    );
+  if (!aiConfigured()) {
+    return NextResponse.json({ error: AI_NOT_CONFIGURED }, { status: 503 });
   }
 
   const limited = await readJsonLimited(request, 400_000);
@@ -90,7 +81,7 @@ Markdown istifadə etmə. 2–6 cümlə, lazım olsa bir az daha uzun.
 LOQ KONTEXTİ:
 ${formatLogContext(logContext)}`;
 
-  const messages: Anthropic.MessageParam[] = [
+  const messages: ChatMsg[] = [
     ...history.slice(-8).map((m) => ({
       role: m.role,
       content: m.content,
@@ -99,19 +90,11 @@ ${formatLogContext(logContext)}`;
   ];
 
   try {
-    const anthropic = new Anthropic({ apiKey });
-    const response = await anthropic.messages.create({
-      model: MODEL,
+    const answer = await completeText({
       max_tokens: 1024,
       system: systemPrompt,
       messages,
     });
-
-    const answer = response.content
-      .filter((block) => block.type === "text")
-      .map((block) => block.text)
-      .join("\n")
-      .trim();
 
     if (!answer) {
       return NextResponse.json({ error: "Boş cavab alındı" }, { status: 502 });
@@ -121,16 +104,7 @@ ${formatLogContext(logContext)}`;
   } catch (err) {
     console.error("Well-log chat error:", err);
 
-    const isAuthError =
-      err &&
-      typeof err === "object" &&
-      "status" in err &&
-      (err as { status: number }).status === 401;
-
-    const errorMessage = isAuthError
-      ? "Anthropic API açarı etibarsızdır — .env.local-də düzgün ANTHROPIC_API_KEY yoxlayın"
-      : "Server xətası — yenidən cəhd edin";
-
-    return NextResponse.json({ error: errorMessage }, { status: isAuthError ? 401 : 500 });
+    const failure = aiErrorMessage(err);
+    return NextResponse.json({ error: failure.message }, { status: failure.status });
   }
 }

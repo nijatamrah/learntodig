@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { completeText, aiConfigured, aiErrorMessage, AI_NOT_CONFIGURED } from "@/lib/ai-provider";
 import { NextResponse } from "next/server";
 import type { WellLogExplainPayload } from "@/lib/well-log-explain";
 import { zoneLabel } from "@/lib/well-log-explain";
@@ -7,7 +7,6 @@ import { guardAI } from "@/lib/ai-guard";
 import { readJsonLimited } from "@/lib/ai-input";
 export const runtime = "nodejs";
 
-const MODEL = "claude-sonnet-4-5";
 
 function formatZoneIntervals(payload: WellLogExplainPayload): string {
   return payload.zoneIntervals
@@ -22,16 +21,8 @@ export async function POST(request: Request) {
   const guard = await guardAI("well-log-explain");
   if (!guard.ok) return guard.response;
 
-  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
-
-  if (!apiKey) {
-    return NextResponse.json(
-      {
-        error:
-          "ANTHROPIC_API_KEY təyin edilməyib. learntoDig/.env.local faylına əlavə edin və dev serveri yenidən başladın.",
-      },
-      { status: 500 },
-    );
+  if (!aiConfigured()) {
+    return NextResponse.json({ error: AI_NOT_CONFIGURED }, { status: 503 });
   }
 
   const limited = await readJsonLimited(request, 400_000);
@@ -87,18 +78,10 @@ Qaydalar:
 - Markdown istifadə etmə, sadə mətn`;
 
   try {
-    const anthropic = new Anthropic({ apiKey });
-    const message = await anthropic.messages.create({
-      model: MODEL,
+    const explanation = await completeText({
       max_tokens: 1200,
       messages: [{ role: "user", content: prompt }],
     });
-
-    const explanation = message.content
-      .filter((block) => block.type === "text")
-      .map((block) => block.text)
-      .join("\n")
-      .trim();
 
     if (!explanation) {
       return NextResponse.json({ error: "Boş cavab alındı" }, { status: 502 });
@@ -108,16 +91,7 @@ Qaydalar:
   } catch (err) {
     console.error("Well-log explain error:", err);
 
-    const isAuthError =
-      err &&
-      typeof err === "object" &&
-      "status" in err &&
-      (err as { status: number }).status === 401;
-
-    const message = isAuthError
-      ? "Anthropic API açarı etibarsızdır — .env.local-də düzgün ANTHROPIC_API_KEY yoxlayın"
-      : "Server xətası — yenidən cəhd edin";
-
-    return NextResponse.json({ error: message }, { status: isAuthError ? 401 : 500 });
+    const failure = aiErrorMessage(err);
+    return NextResponse.json({ error: failure.message }, { status: failure.status });
   }
 }

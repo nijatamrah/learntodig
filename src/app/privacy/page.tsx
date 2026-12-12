@@ -10,6 +10,8 @@ const sections: LegalSection[] = [
       "Hesab: ad, email və şifrə. Şifrə şifrələnmiş formada saxlanılır, bizə açıq görünmür.",
       "Profil (könüllü): universitet, ixtisas, təhsil ili, məqsəd və qısa bio. Profil məlumatlarınız daxil olmuş digər istifadəçilərə görünə bilər. Öz irəliləyişinizi başqalarından gizlətmək üçün profil səhifəsində seçim var.",
       "Öyrənmə fəaliyyəti: tamamlanan dərslər və modullar, oyun nəticələri, gündəlik streak, platformada keçirdiyiniz vaxt (hansı səhifədə nə qədər) və AI istifadəsinin sayı (limit tətbiq etmək üçün).",
+      "İstifadə statistikası: giriş etdiyiniz zaman saytı nə vaxt ziyarət etdiyiniz, hansı oyunu və ssenarini başladıb bitirdiyiniz qeyd olunur. Bu məlumat platformanın hansı hissələrinin faydalı olduğunu anlamaq üçündür, yalnız platforma administratoruna görünür və başqa istifadəçilərə göstərilmir. Məzmununuz (yazdığınız mətnlər, mesajlar) bu statistikaya daxil deyil.",
+      "Rəy və xəta bildirişləri: “Fikrini yaz” düyməsi ilə göndərdiyiniz mətn, növ (xəta, təklif, digər), səhifə ünvanı, cihaz və brauzer məlumatı və əlavə etdiyiniz ekran görüntüsü saxlanılır. Yalnız administrator görür və problemi həll etmək üçün istifadə olunur. Ekran görüntüsünə şəxsi və həssas məlumat düşməməsinə diqqət edin.",
       "Mesajlar: şəxsi mesajlar yalnız söhbətin iki iştirakçısına görünür. Debat otaqlarındakı mesajlar otağın üzvlərinə görünür. Otaqlara qoşulmaq açıq olduğu üçün orada yazdıqlarınızı ictimai hesab edin.",
       "AI sualları: AI müəllimə yazdığınız suallar və Well Log xülasəsi üçün göndərilən quyu məlumatları cavab yaratmaq üçün üçüncü tərəf AI xidmətlərinə ötürülür. AI-yə şəxsi və həssas məlumat yazmayın.",
       "LAS faylları: fayl analiz üçün emal olunur və özü saxlanılmır. Analiz qeydi (quyu adı, fayl adı, əyri adları) saxlana bilər.",
@@ -34,7 +36,7 @@ const sections: LegalSection[] = [
   {
     title: "Xidmət təminatçıları",
     paragraphs: [
-      "Platforma aşağıdakı xidmətlərdən istifadə edir: Vercel (saytın yerləşdirilməsi və statistika), Supabase (verilənlər bazası və giriş sistemi), Render (Well Log analiz servisi), Anthropic və Groq (AI cavabları). Bu təminatçılar məlumatları Azərbaycandan kənarda yerləşən serverlərdə emal edə bilər.",
+      "Platforma aşağıdakı xidmətlərdən istifadə edir: Vercel (saytın yerləşdirilməsi və statistika), Supabase (verilənlər bazası və giriş sistemi), Render (Well Log analiz servisi), Google Gemini, Groq və ya Anthropic (AI cavabları; hansı provayderin aktiv olması konfiqurasiyadan asılıdır). Bu təminatçılar məlumatları Azərbaycandan kənarda yerləşən serverlərdə emal edə bilər.",
     ],
   },
   {
