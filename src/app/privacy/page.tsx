@@ -36,7 +36,7 @@ const sections: LegalSection[] = [
   {
     title: "Xidmət təminatçıları",
     paragraphs: [
-      "Platforma aşağıdakı xidmətlərdən istifadə edir: Vercel (saytın yerləşdirilməsi və statistika), Supabase (verilənlər bazası və giriş sistemi), Render (Well Log analiz servisi), Anthropic və Groq (AI cavabları). Bu təminatçılar məlumatları Azərbaycandan kənarda yerləşən serverlərdə emal edə bilər.",
+      "Platforma aşağıdakı xidmətlərdən istifadə edir: Vercel (saytın yerləşdirilməsi və statistika), Supabase (verilənlər bazası və giriş sistemi), Render (Well Log analiz servisi), Google Gemini, Groq və ya Anthropic (AI cavabları; hansı provayderin aktiv olması konfiqurasiyadan asılıdır). Bu təminatçılar məlumatları Azərbaycandan kənarda yerləşən serverlərdə emal edə bilər.",
     ],
   },
   {

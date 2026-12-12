@@ -156,11 +156,54 @@ export default function AdminStatsPage() {
               <Ranked title="Universitetlər" rows={data.universities} color="#FBBF24" />
               <Ranked title="İxtisaslar" rows={data.majors} color="#34D399" />
             </div>
+            <AiUsage days={days} />
             <Users />
           </>
         )}
       </div>
     </main>
+  );
+}
+
+const AI_SCOPES: Record<string, string> = {
+  "module-chat": "Dərs/modul müəllimi", glossary: "Lüğət köməkçisi", "prosper-explain": "Prosper izahı",
+  "well-log-chat": "Well Log söhbət", "well-log-explain": "Well Log izah", "legacy-petrel": "Petrel", "legacy-eclipse": "Eclipse",
+  "legacy-drilling": "Drilling (köhnə)", "legacy-geology": "Geologiya (köhnə)", chat: "Ümumi söhbət",
+};
+type AiStats = { today: number; week: number; period: number; users_period: number; users_today: number; max_user_today: number; near_limit_users: number; by_day: DayN[]; by_scope: { name: string; n: number }[] };
+
+function AiUsage({ days }: { days: number }) {
+  const supabase = useMemo(() => createClient(), []);
+  const [d, setD] = useState<AiStats | null>(null);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc("admin_ai_stats", { p_days: days }).then(({ data, error }) => {
+      if (!alive) return;
+      if (error || !data) { setMissing(true); return; }
+      setMissing(false);
+      setD(data as AiStats);
+    });
+    return () => { alive = false; };
+  }, [supabase, days]);
+
+  if (missing) return <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-[12.5px] text-white/45">AI istifadə qrafiki üçün 010_ai_usage.sql işlədilməlidir.</p>;
+  if (!d) return null;
+  return (
+    <div className="mt-4">
+      <p className="mb-2 mt-2 text-[13px] font-bold text-white/70">AI istifadəsi</p>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Kpi label="Son 24 saat" value={d.today} sub={`${d.users_today} istifadəçi`} color="#FF6B2B" />
+        <Kpi label="Son 7 gün" value={d.week} sub="AI sorğusu" color="#00D4FF" />
+        <Kpi label={`Son ${days} gün`} value={d.period} sub={`${d.users_period} fərqli istifadəçi`} color="#34D399" />
+        <Kpi label="Limitə yaxın" value={d.near_limit_users} sub={`bu gün ≥120 sorğu verən; ən çox: ${d.max_user_today}`} color="#FBBF24" />
+      </div>
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <Bars title="AI sorğusu (gündəlik)" data={d.by_day} color="#FF6B2B" />
+        <Ranked title="Hansı funksiya" rows={d.by_scope.map((r) => ({ name: AI_SCOPES[r.name] ?? r.name, n: r.n }))} color="#00D4FF" />
+      </div>
+      <p className="mt-2 text-[11.5px] text-white/35">Pullu API-yə keçid siqnalı: "Limitə yaxın" sayı artırsa və ya pulsuz kvota gündüz tez dolursa.</p>
+    </div>
   );
 }
 
