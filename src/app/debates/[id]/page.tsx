@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/client";
-import { ArrowLeft, DoorOpen, MessagesSquare, Users, X } from "lucide-react";
+import { ArrowLeft, DoorOpen, Flag, MessagesSquare, Users, X } from "lucide-react";
 import Composer, { type ComposerPayload } from "@/components/chat/Composer";
 import MessageList from "@/components/chat/MessageList";
 import ImageLightbox from "@/components/chat/ImageLightbox";
@@ -287,6 +287,14 @@ export default function DebateRoomPage() {
         <div className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-[12px] text-white/55">
           <Users size={13} /> {memberCount}
         </div>
+        <button
+          onClick={() => window.dispatchEvent(new CustomEvent("ld:feedback", { detail: "report" }))}
+          className="flex h-9 w-9 items-center justify-center rounded-full text-white/40 transition hover:bg-white/10 hover:text-white"
+          aria-label="Şikayət et"
+          title="Şikayət et"
+        >
+          <Flag size={16} />
+        </button>
       </header>
 
       {!isMember ? (

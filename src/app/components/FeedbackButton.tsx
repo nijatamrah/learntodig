@@ -2,14 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bug, Check, ImagePlus, Lightbulb, MessageSquarePlus, MessageCircle, X } from "lucide-react";
+import { Bug, Check, Flag, ImagePlus, Lightbulb, MessageSquarePlus, MessageCircle, X } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
-type Kind = "bug" | "idea" | "other";
+type Kind = "bug" | "idea" | "other" | "report";
 const KINDS: { id: Kind; label: string; icon: typeof Bug }[] = [
   { id: "bug", label: "Xəta", icon: Bug },
   { id: "idea", label: "Təklif", icon: Lightbulb },
   { id: "other", label: "Digər", icon: MessageCircle },
+  { id: "report", label: "Şikayət", icon: Flag },
 ];
 // Şəkli göndərməzdən əvvəl kiçildirik (maks. 1600px, JPEG) ki, telefondan yükləmə sürətli olsun.
 async function shrink(file: File): Promise<Blob | null> {
@@ -44,6 +45,17 @@ export default function FeedbackButton() {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setAuthed(!!s?.user));
     return () => sub.subscription.unsubscribe();
   }, [supabase]);
+
+  // Başqa komponentlər (məs. debat otağındakı "Şikayət et") pəncərəni bu hadisə ilə açır
+  useEffect(() => {
+    const h = (e: Event) => {
+      const k = (e as CustomEvent<Kind>).detail;
+      setKind(k && KINDS.some((x) => x.id === k) ? k : "bug");
+      setOpen(true);
+    };
+    window.addEventListener("ld:feedback", h);
+    return () => window.removeEventListener("ld:feedback", h);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -147,7 +159,7 @@ export default function FeedbackButton() {
                     <button
                       key={id}
                       onClick={() => setKind(id)}
-                      className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition ${
+                      className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[13px] font-medium transition ${
                         kind === id ? "border-[#FF6B2B] bg-[#FF6B2B]/15 text-white" : "border-white/10 text-white/60 hover:text-white"
                       }`}
                     >
@@ -160,7 +172,7 @@ export default function FeedbackButton() {
                   value={text}
                   onChange={(e) => setText(e.target.value.slice(0, 2000))}
                   rows={5}
-                  placeholder={kind === "bug" ? "Nə baş verdi? Nəyi gözləyirdin?" : kind === "idea" ? "Nəyi əlavə etmək və ya dəyişmək olar?" : "Nə düşünürsən?"}
+                  placeholder={kind === "bug" ? "Nə baş verdi? Nəyi gözləyirdin?" : kind === "idea" ? "Nəyi əlavə etmək və ya dəyişmək olar?" : kind === "report" ? "Nə baş verdi? Kim və ya hansı mesaj/otaq? (səhifə ünvanı avtomatik əlavə olunur)" : "Nə düşünürsən?"}
                   className="ld-input w-full resize-none"
                 />
                 <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
