@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 
 // Bütün AI endpoint-lər bu faylla işləyir. Provayderi Vercel env ilə dəyişirsən, kodu yox:
 //   AI_PROVIDER = gemini | groq | anthropic   (boşdursa: açarı olan ilk provayder, bu sıra ilə)
-//   GEMINI_API_KEY  (pulsuz: Google AI Studio)      model: gemini-2.5-flash
+//   GEMINI_API_KEY  (pulsuz: Google AI Studio)      model: gemini-3.8-flash (404/429 olsa gemini-3.5-flash-lite)
 //   GROQ_API_KEY    (pulsuz: console.groq.com)      model: llama-3.3-70b-versatile
 //   ANTHROPIC_API_KEY (pullu)                       model: claude-sonnet-4-5
 //   AI_MODEL (istəyə bağlı) seçilmiş provayderin modelini əvəz edir.
@@ -22,7 +22,7 @@ export class AIError extends Error {
 const OPENAI_COMPAT: Record<"gemini" | "groq", { url: string; model: string }> = {
   gemini: {
     url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    model: "gemini-2.5-flash",
+    model: "gemini-3.8-flash",
   },
   groq: {
     url: "https://api.groq.com/openai/v1/chat/completions",
@@ -75,31 +75,45 @@ export function aiErrorMessage(err: unknown): { message: string; status: number 
   return { message: `Server xətası — yenidən cəhd edin${status ? ` (AI ${status})` : ""}`, status: 500 };
 }
 
-function oaBody(model: string, provider: "gemini" | "groq", p: AIParams, stream: boolean) {
+const GEMINI_FALLBACKS = ["gemini-3.5-flash-lite"];
+
+function oaBody(model: string, provider: "gemini" | "groq", p: AIParams, stream: boolean, withReasoning = true) {
   const messages = [...(p.system ? [{ role: "system", content: p.system }] : []), ...p.messages];
+  const g3 = provider === "gemini" && /gemini-3/.test(model);
+  const g25 = provider === "gemini" && /gemini-2\.5/.test(model);
   return {
     model,
     messages,
-    max_tokens: p.max_tokens,
+    // Gemini-nin "düşünmə" tokenləri limitdən sayıla bilər, ona görə ehtiyat əlavə edirik
+    max_tokens: p.max_tokens + (g3 ? 1500 : 0),
     stream,
-    // Gemini 2.5 modelləri "düşünmə" tokenləri xərcləyib cavabı kəsə bilər; qısa cavablar üçün söndürürük
-    ...(provider === "gemini" && /2\.5-(flash|flash-lite)/.test(model) ? { reasoning_effort: "none" } : {}),
+    ...(withReasoning && g25 ? { reasoning_effort: "none" } : {}),
+    ...(withReasoning && g3 ? { reasoning_effort: "low" } : {}),
   };
 }
 
 async function oaFetch(cfg: { provider: "gemini" | "groq"; key: string; model: string }, p: AIParams, stream: boolean) {
-  const res = await fetch(OPENAI_COMPAT[cfg.provider].url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.key}` },
-    body: JSON.stringify(oaBody(cfg.model, cfg.provider, p, stream)),
-    signal: AbortSignal.timeout(55_000),
-  });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => "");
-    console.error(`[ai] ${cfg.provider} ${res.status}:`, txt.slice(0, 300));
-    throw new AIError(`${cfg.provider} ${res.status}`, res.status);
+  const custom = !!process.env.AI_MODEL?.trim();
+  const models = cfg.provider === "gemini" && !custom ? [cfg.model, ...GEMINI_FALLBACKS] : [cfg.model];
+  let last: AIError | null = null;
+  for (const model of models) {
+    for (const withReasoning of [true, false]) {
+      const res = await fetch(OPENAI_COMPAT[cfg.provider].url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.key}` },
+        body: JSON.stringify(oaBody(model, cfg.provider, p, stream, withReasoning)),
+        signal: AbortSignal.timeout(55_000),
+      });
+      if (res.ok) return res;
+      const txt = await res.text().catch(() => "");
+      console.error(`[ai] ${cfg.provider}/${model} ${res.status}:`, txt.slice(0, 300));
+      last = new AIError(`${cfg.provider} ${res.status}`, res.status);
+      if (res.status === 400 && withReasoning) continue; // reasoning_effort dəstəklənməyə bilər, onsuz yenidən cəhd
+      break;
+    }
+    if (last && last.status !== 404 && last.status !== 429 && last.status !== 503) break; // növbəti modelə yalnız bu hallarda keç
   }
-  return res;
+  throw last ?? new AIError("AI cavab vermədi", 500);
 }
 
 // Tam cavab (stream olmadan)
