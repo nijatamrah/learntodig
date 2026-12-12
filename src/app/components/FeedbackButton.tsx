@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bug, Check, Lightbulb, MessageSquarePlus, MessageCircle, X } from "lucide-react";
+import { Bug, Check, ImagePlus, Lightbulb, MessageSquarePlus, MessageCircle, X } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
 type Kind = "bug" | "idea" | "other";
@@ -11,6 +11,21 @@ const KINDS: { id: Kind; label: string; icon: typeof Bug }[] = [
   { id: "idea", label: "Təklif", icon: Lightbulb },
   { id: "other", label: "Digər", icon: MessageCircle },
 ];
+// Şəkli göndərməzdən əvvəl kiçildirik (maks. 1600px, JPEG) ki, telefondan yükləmə sürətli olsun.
+async function shrink(file: File): Promise<Blob | null> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext("2d")?.drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise((res) => c.toBlob((b) => res(b), "image/jpeg", 0.82));
+  } catch {
+    return null;
+  }
+}
+
 const HIDE_ON = ["/login", "/register", "/forgot-password", "/reset-password", "/admin"];
 
 export default function FeedbackButton() {
@@ -20,6 +35,8 @@ export default function FeedbackButton() {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<Kind>("bug");
   const [text, setText] = useState("");
+  const [shot, setShot] = useState<{ blob: Blob; url: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<"idle" | "sending" | "done" | "error" | "limit">("idle");
 
   useEffect(() => {
@@ -37,10 +54,34 @@ export default function FeedbackButton() {
 
   if (!authed || HIDE_ON.some((p) => pathname?.startsWith(p))) return null;
 
+  async function pick(f: File | undefined) {
+    if (!f || !f.type.startsWith("image/")) return;
+    const blob = await shrink(f);
+    if (!blob || blob.size > 2 * 1024 * 1024) return;
+    if (shot) URL.revokeObjectURL(shot.url);
+    setShot({ blob, url: URL.createObjectURL(blob) });
+  }
+
+  function clearShot() {
+    if (shot) URL.revokeObjectURL(shot.url);
+    setShot(null);
+    if (fileRef.current) fileRef.current.value = "";
+  }
+
   async function send() {
     if (text.trim().length < 3 || state === "sending") return;
     setState("sending");
+    let imagePath: string | null = null;
+    if (shot) {
+      const { data: u } = await supabase.auth.getUser();
+      if (u.user) {
+        const path = `${u.user.id}/${Date.now()}.jpg`;
+        const up = await supabase.storage.from("feedback-shots").upload(path, shot.blob, { contentType: "image/jpeg" });
+        if (!up.error) imagePath = path; // şəkil alınmasa da mətn göndərilir
+      }
+    }
     const { error } = await supabase.rpc("submit_feedback", {
+      p_image: imagePath,
       p_kind: kind,
       p_message: text.trim(),
       p_page: pathname ?? null,
@@ -52,6 +93,7 @@ export default function FeedbackButton() {
     }
     setState("done");
     setText("");
+    clearShot();
   }
 
   function close() {
@@ -121,7 +163,20 @@ export default function FeedbackButton() {
                   placeholder={kind === "bug" ? "Nə baş verdi? Nəyi gözləyirdin?" : kind === "idea" ? "Nəyi əlavə etmək və ya dəyişmək olar?" : "Nə düşünürsən?"}
                   className="ld-input w-full resize-none"
                 />
-                <p className="mt-1 text-xs text-white/40">Səhifə və cihaz məlumatı avtomatik əlavə olunur.</p>
+                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+                {shot ? (
+                  <div className="mt-2 flex items-center gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={shot.url} alt="Əlavə olunan ekran görüntüsü" className="h-14 w-14 rounded-lg border border-white/10 object-cover" />
+                    <button onClick={clearShot} className="text-sm text-white/60 hover:text-white">Şəkli sil</button>
+                  </div>
+                ) : (
+                  <button onClick={() => fileRef.current?.click()} className="mt-2 inline-flex items-center gap-2 text-sm text-white/60 transition hover:text-white">
+                    <ImagePlus className="h-4 w-4 text-[#FF6B2B]" />
+                    Ekran görüntüsü əlavə et (məcburi deyil)
+                  </button>
+                )}
+                <p className="mt-2 text-xs text-white/40">Səhifə və cihaz məlumatı avtomatik əlavə olunur.</p>
                 {state === "error" && <p className="mt-2 text-sm text-red-400">Göndərmək alınmadı, bir az sonra yenə yoxla.</p>}
                 {state === "limit" && <p className="mt-2 text-sm text-amber-300">Qısa müddətdə çox mesaj göndərdin, bir az sonra yenə yaz.</p>}
                 <button

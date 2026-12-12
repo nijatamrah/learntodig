@@ -14,6 +14,7 @@ interface Item {
   status: "new" | "progress" | "done";
   created_at: string;
   name: string;
+  image_path: string | null;
 }
 
 const KIND = { bug: { label: "Xəta", icon: Bug, color: "text-red-400" }, idea: { label: "Təklif", icon: Lightbulb, color: "text-[#FBBF24]" }, other: { label: "Digər", icon: MessageCircle, color: "text-[#00D4FF]" } } as const;
@@ -35,6 +36,7 @@ export default function AdminFeedbackPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [state, setState] = useState<"loading" | "ok" | "forbidden" | "error">("loading");
   const [filter, setFilter] = useState<Filter>("all");
+  const [urls, setUrls] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setState("loading");
@@ -43,8 +45,16 @@ export default function AdminFeedbackPage() {
       setState(error.code === "42501" || /forbidden/i.test(error.message) ? "forbidden" : "error");
       return;
     }
-    setItems((data as Item[]) ?? []);
+    const list = (data as Item[]) ?? [];
+    setItems(list);
     setState("ok");
+    const paths = list.map((x) => x.image_path).filter((x): x is string => !!x);
+    if (paths.length) {
+      const { data: signed } = await supabase.storage.from("feedback-shots").createSignedUrls(paths, 3600);
+      const m: Record<string, string> = {};
+      signed?.forEach((s) => { if (s.path && s.signedUrl) m[s.path] = s.signedUrl; });
+      setUrls(m);
+    }
   }, [supabase]);
   useEffect(() => { load(); }, [load]);
 
@@ -101,6 +111,12 @@ export default function AdminFeedbackPage() {
                 {x.page && <span className="rounded bg-white/5 px-2 py-0.5 text-xs text-white/50">{x.page}</span>}
               </div>
               <p className="whitespace-pre-wrap text-white/90">{x.message}</p>
+              {x.image_path && urls[x.image_path] && (
+                <a href={urls[x.image_path]} target="_blank" rel="noreferrer" className="mt-3 block w-fit">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={urls[x.image_path]} alt="Ekran görüntüsü" className="max-h-64 rounded-lg border border-white/10" />
+                </a>
+              )}
               {x.user_agent && <p className="mt-2 break-all text-xs text-white/30">{x.user_agent}</p>}
               <div className="mt-3 flex gap-2">
                 {(Object.keys(STATUS) as Item["status"][]).map((s) => (
