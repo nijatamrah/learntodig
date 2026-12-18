@@ -208,3 +208,32 @@ body {
   .ld-fade-up, .ld-pop, .ld-float, .ld-flash { animation: none !important; }
   .ld-card-hover:hover { transform: none; }
 }
+
+/* Qeydiyyat şəxsiyyət kartı */
+.ld-idcard {
+  --rx: 0deg;
+  --ry: 0deg;
+  --sx: 30%;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.18s ease-out;
+  will-change: transform;
+}
+.ld-idcard-sheen {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent calc(var(--sx) - 22%), rgba(255, 255, 255, 0.16) var(--sx), transparent calc(var(--sx) + 22%));
+}
+.ld-caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.95em;
+  margin-left: 3px;
+  vertical-align: -0.1em;
+  animation: ld-blink 1s steps(1) infinite;
+}
+@keyframes ld-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ld-idcard { transition: none; }
+  .ld-caret { animation: none; }
+}
