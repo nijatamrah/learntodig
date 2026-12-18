@@ -7,18 +7,20 @@ interface Props {
   fullName: string;
   themeId: string;
   roles: string[];
-  typing: boolean; // ad sahəsi fokusdadır: yanıb-sönən kursor göstər
+  typing?: boolean; // ad sahəsi fokusdadır: yanıb-sönən kursor göstər
+  rank?: string | null; // rütbə (profil kartında "Üzv kartı" əvəzinə göstərilir)
+  since?: string; // "Dek 2026" kimi; verilməsə cari ay
   className?: string;
 }
 
 const MONTHS = ["Yan", "Fev", "Mar", "Apr", "May", "İyn", "İyl", "Avq", "Sen", "Okt", "Noy", "Dek"];
 
-export default function IdCard({ fullName, themeId, roles, typing, className = "" }: Props) {
+export default function IdCard({ fullName, themeId, roles, typing = false, rank, since: sinceProp, className = "" }: Props) {
   const t = themeById(themeId);
   const { first, last } = splitName(fullName);
   const ref = useRef<HTMLDivElement>(null);
   const now = new Date();
-  const since = `${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  const since = sinceProp ?? `${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
   const initials = ((first[0] ?? "") + (last[0] ?? "")).toUpperCase();
   const bars = barcodeBars(fullName.trim().toLowerCase() || "learntodig");
   const caretOnLast = typing && !!last;
@@ -71,7 +73,7 @@ export default function IdCard({ fullName, themeId, roles, typing, className = "
           <div className="relative">
           <div className="mt-3 flex items-center justify-between text-[9.5px] font-bold uppercase tracking-[0.2em]" style={{ color: t.inkSoft }}>
             <span>LearntoDig</span>
-            <span>Üzv kartı</span>
+            <span style={rank ? { color: t.accent } : undefined}>{rank ?? "Üzv kartı"}</span>
           </div>
 
           <div className="mt-4 flex gap-4">
