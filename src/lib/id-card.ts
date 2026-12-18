@@ -4,20 +4,64 @@
 export interface CardTheme {
   id: string;
   label: string;
-  from: string; // kartın fon gradienti
+  from: string; // kartın fon gradienti (çipdə də göstərilir)
   to: string;
-  accent: string; // etiket, xətt, barkod
+  accent: string; // etiket, şəkil çərçivəsi
+  onAccent: string; // etiketin üzərindəki mətn
   ink: string; // kart üzərindəki mətn rəngi
   inkSoft: string;
+  photoBg: string;
+  bg?: string; // tam fon (verilməyibsə from→to gradienti)
+  band?: string; // kartın alt zolağı
+  pattern?: "lotus" | "waves" | "arcs";
 }
 
+// Palitralar real korporativ kartlardan ilhamlanıb: rəng və sadə naxış, loqo yoxdur.
 export const CARD_THEMES: CardTheme[] = [
-  { id: "learntodig", label: "LearntoDig", from: "#121a2e", to: "#0a0f1e", accent: "#ff6b2b", ink: "#f0f4ff", inkSoft: "rgba(240,244,255,0.6)" },
-  { id: "bp", label: "BP", from: "#0b6b3a", to: "#064a28", accent: "#ffe600", ink: "#f4fff8", inkSoft: "rgba(244,255,248,0.68)" },
-  { id: "shell", label: "Shell", from: "#fbce07", to: "#f0a500", accent: "#dd1d21", ink: "#2a1a00", inkSoft: "rgba(42,26,0,0.62)" },
-  { id: "socar", label: "SOCAR", from: "#13509e", to: "#0a2f63", accent: "#ff8a3d", ink: "#f2f7ff", inkSoft: "rgba(242,247,255,0.68)" },
-  { id: "aramco", label: "Aramco", from: "#0089c7", to: "#005a8c", accent: "#9fd13c", ink: "#f2fbff", inkSoft: "rgba(242,251,255,0.7)" },
-  { id: "equinor", label: "Equinor", from: "#2a0f1a", to: "#120610", accent: "#ff1243", ink: "#fff1f4", inkSoft: "rgba(255,241,244,0.62)" },
+  {
+    id: "learntodig", label: "LearntoDig",
+    from: "#17234a", to: "#0a0f1e", accent: "#ff6b2b", onAccent: "#0a0f1e",
+    ink: "#f0f4ff", inkSoft: "rgba(240,244,255,0.62)", photoBg: "rgba(255,255,255,0.08)",
+    bg: "radial-gradient(90% 70% at 100% 0%, rgba(255,107,43,0.30), transparent 62%), radial-gradient(70% 60% at 0% 100%, rgba(0,212,255,0.18), transparent 65%), linear-gradient(145deg, #17234a, #0a0f1e)",
+    band: "linear-gradient(90deg, #ff6b2b, #ff9a6b 55%, #00d4ff)",
+  },
+  {
+    id: "bp", label: "BP",
+    from: "#00522a", to: "#00a94f", accent: "#d4f8dd", onAccent: "#00522a",
+    ink: "#ffffff", inkSoft: "rgba(255,255,255,0.74)", photoBg: "rgba(255,255,255,0.14)",
+    bg: "linear-gradient(120deg, #004a24 0%, #00803c 55%, #00a94f 100%)",
+    pattern: "lotus",
+  },
+  {
+    id: "socar", label: "SOCAR",
+    from: "#23232b", to: "#050507", accent: "#d6a82b", onAccent: "#15151a",
+    ink: "#f6f3ea", inkSoft: "rgba(246,243,234,0.62)", photoBg: "rgba(255,255,255,0.07)",
+    bg: "linear-gradient(145deg, #26262e, #08080b 70%)",
+    band: "linear-gradient(90deg, #1e90e0 0 33.3%, #e4003a 33.3% 66.6%, #7ac943 66.6%)",
+    pattern: "waves",
+  },
+  {
+    id: "aramco", label: "Aramco",
+    from: "#38bdf0", to: "#0a7cc0", accent: "#ffd23f", onAccent: "#073e66",
+    ink: "#ffffff", inkSoft: "rgba(255,255,255,0.78)", photoBg: "rgba(255,255,255,0.18)",
+    bg: "linear-gradient(160deg, #3cc3f2 0%, #1196d6 55%, #0a7cc0 100%)",
+    band: "linear-gradient(90deg, #f4c430 84%, #84bd00 84%)",
+  },
+  {
+    id: "shell", label: "Shell",
+    from: "#fbce07", to: "#dd1d21", accent: "#dd1d21", onAccent: "#ffffff",
+    ink: "#1f1f1f", inkSoft: "rgba(31,31,31,0.58)", photoBg: "rgba(0,0,0,0.05)",
+    bg: "linear-gradient(150deg, #ffffff, #ececec)",
+    band: "linear-gradient(100deg, #fbce07 0 62%, #dd1d21 62%)",
+    pattern: "arcs",
+  },
+  {
+    id: "equinor", label: "Equinor",
+    from: "#ffffff", to: "#e3153f", accent: "#e3153f", onAccent: "#ffffff",
+    ink: "#1a1a1a", inkSoft: "rgba(26,26,26,0.55)", photoBg: "rgba(0,0,0,0.05)",
+    bg: "linear-gradient(150deg, #ffffff, #f0f0f0)",
+    band: "#e3153f",
+  },
 ];
 
 export const CARD_ROLES = [
