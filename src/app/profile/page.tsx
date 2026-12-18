@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
+import CardPanel from "@/components/profile/CardPanel";
+import CardPicker from "@/components/auth/CardPicker";
+import { cleanRoles, cleanTheme, sinceLabel, type CardInfo } from "@/lib/id-card";
 import { getTrackerData, type ActivityRow, type LessonRow } from "@/lib/tracker/api";
 import { bakuDay } from "@/lib/tracker/classify";
 import { TRACKS, TOTAL_LESSONS } from "@/lib/tracker/catalog";
@@ -18,9 +21,11 @@ interface Profile {
   goal: string;
   bio: string;
   show_progress: boolean;
+  card_theme: string;
+  card_roles: string[];
 }
 
-const EMPTY: Profile = { full_name: "", university: "", major: "", study_year: "", goal: "", bio: "", show_progress: false };
+const EMPTY: Profile = { full_name: "", university: "", major: "", study_year: "", goal: "", bio: "", show_progress: false, card_theme: "learntodig", card_roles: [] };
 const YEARS = ["1-ci kurs", "2-ci kurs", "3-cü kurs", "4-cü kurs", "Magistr", "Məzun", "Mühəndis"];
 const ACTIVE_DAY_SECONDS = 60;
 
@@ -49,6 +54,8 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [joined, setJoined] = useState("");
+  const [joinedIso, setJoinedIso] = useState("");
+  const [points, setPoints] = useState<number | null>(null);
   const [profile, setProfile] = useState<Profile>(EMPTY);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Profile>(EMPTY);
@@ -70,12 +77,15 @@ export default function ProfilePage() {
       }
       setEmail(user.email ?? "");
       setUid(user.id);
+      setJoinedIso(user.created_at ?? "");
       setJoined(user.created_at ? new Date(user.created_at).toLocaleDateString("az", { year: "numeric", month: "long", day: "numeric" }) : "");
 
-      const [{ data: row }, tracker] = await Promise.all([
+      const [{ data: row }, tracker, cardRes] = await Promise.all([
         supabase.from("profiles").select("full_name, university, major, study_year, goal, bio, show_progress").eq("id", user.id).maybeSingle(),
         getTrackerData(120),
+        supabase.rpc("get_card", { p_id: user.id }),
       ]);
+      const card = (cardRes.data ?? null) as CardInfo | null;
       const meta = (user.user_metadata?.full_name as string | undefined) ?? "";
       setProfile({
         full_name: row?.full_name || meta || user.email?.split("@")[0] || "",
@@ -85,7 +95,11 @@ export default function ProfilePage() {
         goal: row?.goal ?? "",
         bio: row?.bio ?? "",
         show_progress: row?.show_progress ?? false,
+        // 011_card.sql işlədilməyibsə, qeydiyyatda seçilən məlumat hesab metadata-sından götürülür
+        card_theme: cleanTheme(card?.card_theme ?? user.user_metadata?.card_theme),
+        card_roles: cleanRoles(card?.card_roles ?? user.user_metadata?.card_roles),
       });
+      setPoints(typeof card?.points === "number" ? card.points : null);
       setActivity(tracker.activity);
       setLessons(tracker.lessons);
       setModules(tracker.modules);
@@ -136,19 +150,25 @@ export default function ProfilePage() {
       goal: draft.goal.trim(),
       bio: draft.bio.trim(),
       show_progress: draft.show_progress,
+      card_theme: draft.card_theme,
+      card_roles: draft.card_roles,
     };
-    const { error } = await supabase.from("profiles").upsert({ id: user.id, ...clean, updated_at: new Date().toISOString() }, { onConflict: "id" });
+    const { card_theme, card_roles, ...base } = clean;
+    const { error } = await supabase.from("profiles").upsert({ id: user.id, ...base, updated_at: new Date().toISOString() }, { onConflict: "id" });
     if (error) {
       console.error("[profile] yazma xətası:", error.message);
       setNote("Saxlanmadı. 003_profile.sql işlədilib?");
       setSaving(false);
       return;
     }
-    await supabase.auth.updateUser({ data: { full_name: name, display_name: name } });
+    // Kart seçimi ayrıca yazılır ki, 011_card.sql işlədilməyibsə, profil saxlanması pozulmasın
+    const cardRes = await supabase.from("profiles").update({ card_theme, card_roles }).eq("id", user.id);
+    if (cardRes.error) console.error("[profile] kart yazma xətası:", cardRes.error.message);
+    await supabase.auth.updateUser({ data: { full_name: name, display_name: name, card_theme, card_roles } });
     setProfile(clean);
     setEditing(false);
     setSaving(false);
-    setNote("Profil saxlanıldı.");
+    setNote(cardRes.error ? "Profil saxlanıldı, amma kart seçimi saxlanmadı (011_card.sql işlədilib?)." : "Profil saxlanıldı.");
     router.refresh();
   }
 
@@ -166,7 +186,8 @@ export default function ProfilePage() {
 
   return (
     <main className="min-h-screen bg-[#080C18] text-[#F0F4FF]">
-      <div className="max-w-[900px] mx-auto px-6 py-10">
+      <div className="max-w-[1080px] mx-auto px-6 py-10 grid gap-6 lg:grid-cols-[1fr_360px] items-start">
+        <div className="min-w-0 lg:order-1 order-2">
         {/* Profil kartı */}
         <div className="rounded-2xl border border-[rgba(255,255,255,0.07)] bg-[#0D1525] p-6 mb-5">
           <div className="flex items-start gap-5 flex-wrap">
@@ -250,6 +271,14 @@ export default function ProfilePage() {
                   </span>
                 </label>
               </div>
+              <div className="sm:col-span-2 rounded-xl border border-[rgba(255,255,255,0.1)] bg-[#080C18] p-4">
+                <CardPicker
+                  themeId={draft.card_theme}
+                  roles={draft.card_roles}
+                  onTheme={(id) => setDraft({ ...draft, card_theme: id })}
+                  onRoles={(r) => setDraft({ ...draft, card_roles: r })}
+                />
+              </div>
               <div className="sm:col-span-2">
                 <Field label={`Haqqında (${draft.bio.length}/280)`}>
                   <textarea className={`${input} min-h-[90px] resize-y`} value={draft.bio} maxLength={280} onChange={(e) => setDraft({ ...draft, bio: e.target.value })} />
@@ -308,6 +337,18 @@ export default function ProfilePage() {
           </div>
           <p className="text-[11px] text-[#6B82A0] font-['Space_Grotesk'] mt-4">Ümumi öyrənmə vaxtı: {fmt(stats.total)}</p>
         </div>
+        </div>
+
+        <aside className="lg:order-2 order-1 lg:sticky lg:top-24">
+          <CardPanel
+            fullName={(editing ? draft : profile).full_name}
+            themeId={(editing ? draft : profile).card_theme}
+            roles={(editing ? draft : profile).card_roles}
+            points={points}
+            since={sinceLabel(joinedIso)}
+            own
+          />
+        </aside>
       </div>
     </main>
   );

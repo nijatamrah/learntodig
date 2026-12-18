@@ -100,3 +100,47 @@ export function barcodeBars(seed: string, count = 34): number[] {
   }
   return out;
 }
+
+// Rütbələr: xal = dərs x10 + tamamlanan bölmə x20 + oyun nəticəsi x8 (SQL-də hesablanır, bax 011_card.sql)
+export const RANKS = [
+  { min: 0, label: "Yeni gələn" },
+  { min: 30, label: "Stajyor" },
+  { min: 120, label: "Kiçik mühəndis" },
+  { min: 280, label: "Mühəndis" },
+  { min: 480, label: "Baş mühəndis" },
+  { min: 720, label: "Layihə rəhbəri" },
+] as const;
+
+export function rankFor(points: number): { label: string; index: number; next: { label: string; min: number } | null; progress: number } {
+  let index = 0;
+  for (let i = 0; i < RANKS.length; i++) if (points >= RANKS[i].min) index = i;
+  const cur = RANKS[index];
+  const next = RANKS[index + 1] ?? null;
+  const progress = next ? (points - cur.min) / (next.min - cur.min) : 1;
+  return { label: cur.label, index, next: next ? { label: next.label, min: next.min } : null, progress };
+}
+
+export interface CardInfo {
+  card_theme: string;
+  card_roles: string[];
+  points: number | null;
+  lessons: number | null;
+  sections: number | null;
+  runs: number | null;
+}
+
+const AZ_MONTHS = ["Yan", "Fev", "Mar", "Apr", "May", "İyn", "İyl", "Avq", "Sen", "Okt", "Noy", "Dek"];
+export function sinceLabel(iso: string | null | undefined): string {
+  const d = iso ? new Date(iso) : new Date();
+  if (Number.isNaN(d.getTime())) return "";
+  return `${AZ_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+export function cleanTheme(v: unknown): string {
+  return typeof v === "string" && CARD_THEMES.some((t) => t.id === v) ? v : "learntodig";
+}
+export function cleanRoles(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const ok = new Set<string>(CARD_ROLES.map((r) => r.id));
+  return v.filter((r): r is string => typeof r === "string" && ok.has(r)).slice(0, MAX_CARD_ROLES);
+}

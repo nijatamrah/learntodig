@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/client";
+import CardPanel from "@/components/profile/CardPanel";
+import { cleanRoles, cleanTheme, sinceLabel, type CardInfo } from "@/lib/id-card";
 import { TRACKS } from "@/lib/tracker/catalog";
 import { DRILLING_SECTIONS } from "@/lib/modules/drilling";
 
@@ -29,6 +31,7 @@ export default function PublicProfilePage() {
   const [state, setState] = useState<"loading" | "missing" | "ok">("loading");
   const [p, setP] = useState<PublicProfile | null>(null);
   const [isMe, setIsMe] = useState(false);
+  const [card, setCard] = useState<CardInfo | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
@@ -38,7 +41,11 @@ export default function PublicProfilePage() {
         return;
       }
       setIsMe(data.user.id === id);
-      const { data: row, error } = await supabase.rpc("get_public_profile", { p_id: id });
+      const [{ data: row, error }, cardRes] = await Promise.all([
+        supabase.rpc("get_public_profile", { p_id: id }),
+        supabase.rpc("get_card", { p_id: id }),
+      ]);
+      setCard((cardRes.data ?? null) as CardInfo | null);
       if (error || !row) {
         if (error) console.error("[public-profile] xəta:", error.message);
         setState("missing");
@@ -77,7 +84,8 @@ export default function PublicProfilePage() {
 
   return (
     <main className="min-h-screen bg-[#080C18] text-[#F0F4FF]">
-      <div className="max-w-[900px] mx-auto px-6 py-10">
+      <div className="max-w-[1080px] mx-auto px-6 py-10 grid gap-6 lg:grid-cols-[1fr_360px] items-start">
+        <div className="min-w-0 lg:order-1 order-2">
         <div className="rounded-2xl border border-[rgba(255,255,255,0.07)] bg-[#0D1525] p-6 mb-5">
           <div className="flex items-start gap-5 flex-wrap">
             <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#FF6B2B] to-[#FF8F5C] flex items-center justify-center text-[1.7rem] font-bold text-[#0A0F1E] font-['Space_Grotesk'] shrink-0">
@@ -141,6 +149,18 @@ export default function PublicProfilePage() {
             </div>
           </>
         )}
+        </div>
+
+        <aside className="lg:order-2 order-1 lg:sticky lg:top-24">
+          <CardPanel
+            fullName={name}
+            themeId={cleanTheme(card?.card_theme)}
+            roles={cleanRoles(card?.card_roles)}
+            points={typeof card?.points === "number" ? card.points : null}
+            since={sinceLabel(p.joined)}
+            own={false}
+          />
+        </aside>
       </div>
     </main>
   );

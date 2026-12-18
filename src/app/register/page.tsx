@@ -6,7 +6,7 @@ import { MailCheck } from 'lucide-react'
 import { createClient } from '@/utils/supabase/client'
 import IdCard from '@/components/auth/IdCard'
 import PasswordField from '@/components/auth/PasswordField'
-import { CARD_ROLES, CARD_THEMES, MAX_CARD_ROLES } from '@/lib/id-card'
+import CardPicker from '@/components/auth/CardPicker'
 
 export default function RegisterPage() {
   const supabase = createClient()
@@ -20,12 +20,6 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
-
-  function toggleRole(id: string) {
-    setRoles((cur) =>
-      cur.includes(id) ? cur.filter((r) => r !== id) : [...cur, id].slice(-MAX_CARD_ROLES)
-    )
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -165,41 +159,7 @@ export default function RegisterPage() {
           <IdCard fullName={fullName} themeId={themeId} roles={roles} typing={typing} />
 
           <div className="mx-auto mt-5 max-w-[340px]">
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white/40">Kart teması</p>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Kart teması">
-              {CARD_THEMES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={themeId === t.id}
-                  onClick={() => setThemeId(t.id)}
-                  className={`ld-focus flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold transition ${themeId === t.id ? 'border-white/60 bg-white/10 text-white' : 'border-white/10 text-white/55 hover:text-white'}`}
-                >
-                  <span className="h-3.5 w-3.5 rounded-full" style={{ background: `linear-gradient(135deg, ${t.from} 50%, ${t.accent} 50%)`, boxShadow: '0 0 0 1px rgba(255,255,255,0.25)' }} />
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            <p className="mb-2 mt-4 text-[11px] font-bold uppercase tracking-[0.16em] text-white/40">Etiketlər <span className="normal-case tracking-normal text-white/30">(ən çox {MAX_CARD_ROLES})</span></p>
-            <div className="flex flex-wrap gap-2">
-              {CARD_ROLES.map((r) => {
-                const on = roles.includes(r.id)
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggleRole(r.id)}
-                    className={`ld-focus rounded-full border px-3 py-1.5 text-[12px] font-semibold transition ${on ? 'border-[#FF6B2B] bg-[#FF6B2B]/15 text-white' : 'border-white/10 text-white/55 hover:text-white'}`}
-                  >
-                    {r.label}
-                  </button>
-                )
-              })}
-            </div>
-            <p className="mt-3 text-[10.5px] leading-snug text-white/30">Temalar yalnız rəng paletidir; adı çəkilən şirkətlərlə rəsmi əlaqəmiz yoxdur.</p>
+            <CardPicker themeId={themeId} roles={roles} onTheme={setThemeId} onRoles={setRoles} />
           </div>
         </div>
       </div>
