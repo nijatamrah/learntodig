@@ -12,6 +12,7 @@ import { bakuDay } from "@/lib/tracker/classify";
 import { TRACKS, TOTAL_LESSONS } from "@/lib/tracker/catalog";
 import { DRILLING_SECTIONS } from "@/lib/modules/drilling";
 import type { ProgressRow } from "@/lib/modules/types";
+import { formatDate } from "@/lib/format-date";
 
 interface Profile {
   full_name: string;
@@ -78,7 +79,7 @@ export default function ProfilePage() {
       setEmail(user.email ?? "");
       setUid(user.id);
       setJoinedIso(user.created_at ?? "");
-      setJoined(user.created_at ? new Date(user.created_at).toLocaleDateString("az", { year: "numeric", month: "long", day: "numeric" }) : "");
+      setJoined(user.created_at ? formatDate(user.created_at) : "");
 
       const [{ data: row }, tracker, cardRes] = await Promise.all([
         supabase.from("profiles").select("full_name, university, major, study_year, goal, bio, show_progress").eq("id", user.id).maybeSingle(),

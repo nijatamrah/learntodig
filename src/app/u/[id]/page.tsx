@@ -8,6 +8,7 @@ import CardPanel from "@/components/profile/CardPanel";
 import { cleanRoles, cleanTheme, sinceLabel, type CardInfo } from "@/lib/id-card";
 import { TRACKS } from "@/lib/tracker/catalog";
 import { DRILLING_SECTIONS } from "@/lib/modules/drilling";
+import { formatDate } from "@/lib/format-date";
 
 interface PublicProfile {
   id: string;
@@ -78,7 +79,7 @@ export default function PublicProfilePage() {
   const name = p.full_name || "İstifadəçi";
   const initials = name.trim().split(" ").filter(Boolean).map((x) => x[0]).slice(0, 2).join("").toUpperCase() || "U";
   const meta = [p.study_year, p.major, p.university].filter(Boolean).join(" · ");
-  const joined = p.joined ? new Date(p.joined).toLocaleDateString("az", { year: "numeric", month: "long" }) : "";
+  const joined = p.joined ? formatDate(p.joined) : "";
   const lessons = p.lessons ?? {};
   const lessonsTotal = Object.values(lessons).reduce((a, b) => a + b, 0);
 

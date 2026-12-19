@@ -1,3 +1,5 @@
+import { formatDate } from "@/lib/format-date";
+
 // Qeydiyyat kartının temaları və etiketləri.
 // Temalar yalnız rəng paletidir (loqo və ticarət nişanı yoxdur), şirkətlərlə əlaqə nəzərdə tutulmur.
 
@@ -129,11 +131,8 @@ export interface CardInfo {
   runs: number | null;
 }
 
-const AZ_MONTHS = ["Yan", "Fev", "Mar", "Apr", "May", "İyn", "İyl", "Avq", "Sen", "Okt", "Noy", "Dek"];
 export function sinceLabel(iso: string | null | undefined): string {
-  const d = iso ? new Date(iso) : new Date();
-  if (Number.isNaN(d.getTime())) return "";
-  return `${AZ_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return formatDate(iso || new Date());
 }
 
 export function cleanTheme(v: unknown): string {

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Ban, ChevronDown, ChevronUp, ExternalLink, Lock, RefreshCw, Search, Trash2, UserCheck } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
+import { formatDate } from "@/lib/format-date";
 
 interface Room { id: string; title: string; topic: string | null; description: string | null; creator_id: string; creator_name: string | null; members: number; messages: number; last_message: string | null }
 interface Msg { id: string; user_id: string; name: string | null; content: string | null; has_image: boolean; created_at: string }
@@ -19,7 +20,7 @@ function ago(iso: string | null) {
   const h = Math.floor(m / 60);
   if (h < 24) return `${h} saat əvvəl`;
   const d = Math.floor(h / 24);
-  return d < 30 ? `${d} gün əvvəl` : iso.slice(0, 10);
+  return d < 30 ? `${d} gün əvvəl` : formatDate(iso);
 }
 
 export default function ModerationPage() {
