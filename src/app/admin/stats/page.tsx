@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, ClipboardCopy, Lock, RefreshCw, Search } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
+import { formatDate } from "@/lib/format-date";
 
 interface DayN { d: string; n: number }
 interface GameRow { game: string; scenario: string; starts: number; finishes: number; players: number; avg_score: number | null; repeat_players: number }
@@ -34,7 +35,7 @@ function ago(iso: string | null) {
   const h = Math.floor(m / 60);
   if (h < 24) return `${h} saat əvvəl`;
   const d = Math.floor(h / 24);
-  return d < 30 ? `${d} gün əvvəl` : iso.slice(0, 10);
+  return d < 30 ? `${d} gün əvvəl` : formatDate(iso);
 }
 
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
@@ -77,7 +78,7 @@ export default function AdminStatsPage() {
   const report = () => {
     if (!data || !t) return "";
     const lines = [
-      `LearntoDig, statistika (${data.days} gün, ${data.generated_at.slice(0, 10)})`,
+      `LearntoDig, statistika (${data.days} gün, ${formatDate(data.generated_at)})`,
       `Qeydiyyatlı istifadəçi: ${t.users} (son 7 gündə +${t.new_7d})`,
       `Aktiv istifadəçi: gündəlik ${t.dau}, həftəlik ${t.wau}, aylıq ${t.mau}`,
       `Dövr ərzində ən azı 2 fərqli gün qayıdanlar: ${t.returning}`,

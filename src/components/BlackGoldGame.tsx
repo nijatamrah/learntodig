@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
+import { formatDate } from "@/lib/format-date";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -826,7 +827,7 @@ export default function BlackGoldGame() {
               <div className="flex-1">
                 <div className="font-medium text-sm">{e.full_name}</div>
                 <div className="text-xs text-gray-500">
-                  {e.completed_at ? new Date(e.completed_at).toLocaleDateString("az-AZ") : ""}
+                  {e.completed_at ? formatDate(e.completed_at) : ""}
                 </div>
               </div>
               <div className="text-lg font-medium" style={{ color: "#1D9E75" }}>{Math.round(e.average_score)}</div>

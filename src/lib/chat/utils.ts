@@ -1,3 +1,5 @@
+import { formatDate, formatDayMonth } from "@/lib/format-date";
+
 export function initials(name: string | null | undefined): string {
   const parts = (name || "").trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";
@@ -21,8 +23,6 @@ export function avatarGradient(seed: string): string {
 }
 
 const timeFmt = new Intl.DateTimeFormat("az-AZ", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Baku" });
-const dayFmt = new Intl.DateTimeFormat("az-AZ", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Baku" });
-const shortFmt = new Intl.DateTimeFormat("az-AZ", { day: "2-digit", month: "2-digit", timeZone: "Asia/Baku" });
 const dayKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Baku" });
 
 function validDate(iso: string | Date | null | undefined): Date | null {
@@ -47,7 +47,7 @@ export function dayLabel(iso: string): string {
   if (key === dayKey(now)) return "Bu gün";
   if (key === dayKey(new Date(now.getTime() - 86400000))) return "Dünən";
   const d = validDate(iso);
-  return d ? dayFmt.format(d) : "";
+  return formatDate(d);
 }
 
 /** Siyahı üçün: bu gün -> saat, dünən -> "Dünən", əks halda gün.ay */
@@ -57,7 +57,7 @@ export function listTime(iso: string): string {
   if (key === dayKey(now)) return formatTime(iso);
   if (key === dayKey(new Date(now.getTime() - 86400000))) return "Dünən";
   const d = validDate(iso);
-  return d ? shortFmt.format(d) : "";
+  return formatDayMonth(d);
 }
 
 const URL_RE = /(https?:\/\/[^\s<>"']+)/g;

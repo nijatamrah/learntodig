@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bug, Flag, Lightbulb, Lock, MessageCircle, RefreshCw } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
+import { formatDate } from "@/lib/format-date";
 
 interface Item {
   id: number;
@@ -28,7 +29,7 @@ function ago(iso: string) {
   const h = Math.floor(m / 60);
   if (h < 24) return `${h} saat əvvəl`;
   const d = Math.floor(h / 24);
-  return d < 30 ? `${d} gün əvvəl` : iso.slice(0, 10);
+  return d < 30 ? `${d} gün əvvəl` : formatDate(iso);
 }
 
 export default function AdminFeedbackPage() {

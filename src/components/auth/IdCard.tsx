@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { CARD_ROLES, barcodeBars, splitName, themeById } from "@/lib/id-card";
+import { formatDate } from "@/lib/format-date";
 
 interface Props {
   fullName: string;
@@ -13,14 +14,13 @@ interface Props {
   className?: string;
 }
 
-const MONTHS = ["Yan", "Fev", "Mar", "Apr", "May", "İyn", "İyl", "Avq", "Sen", "Okt", "Noy", "Dek"];
 
 export default function IdCard({ fullName, themeId, roles, typing = false, rank, since: sinceProp, className = "" }: Props) {
   const t = themeById(themeId);
   const { first, last } = splitName(fullName);
   const ref = useRef<HTMLDivElement>(null);
   const now = new Date();
-  const since = sinceProp ?? `${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  const since = sinceProp ?? formatDate(now);
   const initials = ((first[0] ?? "") + (last[0] ?? "")).toUpperCase();
   const bars = barcodeBars(fullName.trim().toLowerCase() || "learntodig");
   const caretOnLast = typing && !!last;
